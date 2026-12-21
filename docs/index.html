@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Farlands Launcher: every version, one launcher</title>
-<meta name="description" content="Farlands Launcher is a free, open-source launcher for Minecraft: Java Edition on Linux. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.">
+<meta name="description" content="Farlands Launcher is a free, blazingly fast, open-source launcher for Minecraft: Java Edition that keeps mods and settings separate for every version, all in one .minecraft folder. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.">
 <style>
   :root { --green: #4f8a2b; --green-dark: #1f3a10; --link: #a9b8ff; --text: #e2e2e2; --muted: #a8a8a8; --gold: #e0c060; }
   * { box-sizing: border-box; }
@@ -64,6 +64,7 @@
   <div class="wrap">
     <img class="logo" src="assets/fl_launcher.png" alt="Farlands Launcher">
     <nav>
+      <a href="#why">Why</a>
       <a href="#status">Status</a>
       <a href="#sign-in">Sign-in</a>
       <a href="#privacy">Privacy</a>
@@ -76,9 +77,10 @@
 
 <main class="wrap">
   <h1>Every version. One launcher.</h1>
-  <p class="lead">Farlands Launcher is a small, free and open-source launcher for
-  Minecraft: Java Edition on Linux. Open it, pick an installation, press Play. It covers
-  every official version, from Alpha and Beta to the latest snapshot.</p>
+  <p class="lead">Farlands Launcher is a free, open-source launcher for Minecraft: Java
+  Edition that keeps your mods and settings apart for every version, without making you
+  juggle 50 instances. And it's blazingly fast. It runs on Linux right now, and Windows
+  support is planned.</p>
 
   <img class="shot" src="assets/screenshot.png" width="960" height="600"
        alt="The Farlands Launcher window: a notice board and installation details above a bottom bar with the logo, installation selector, account and Play button.">
@@ -89,16 +91,39 @@
     <a class="button" href="https://github.com/kaddu-codes/farlands-launcher/issues">Report a problem</a>
   </div>
 
+  <h2 id="why">Why I made it</h2>
+  <p>The official launcher handles versions really well. The trouble is everything around
+  them: every version shares the same <code>options.txt</code>, mods folder and config. Go from a
+  modded 1.21 setup to Beta 1.7.3 and back, and your mods end up in the wrong place, and
+  your keybinds, FOV and video settings get mixed up every single time.</p>
+  <p>Instance-based launchers fix that by giving every version its own full game folder. But
+  after a while you have something like 50 instances, with your worlds, resource packs and
+  screenshots scattered across all of them.</p>
+  <p>Farlands does it differently. You keep one normal <code>.minecraft</code> folder, so your worlds,
+  resource packs and screenshots stay in one place, just like with the official launcher.
+  Each installation simply gets its own mods, config, <code>options.txt</code> and server list.
+  Press Play and Farlands swaps in the right ones. Close the game and it saves them again.</p>
+
   <h2 id="what">What it does</h2>
   <ul>
-    <li>Opens instantly. There are no splash or loading screens; slow work happens in the background.</li>
-    <li>Uses genuine Microsoft account sign-in and checks that the account owns Minecraft: Java Edition. There is no offline or cracked mode.</li>
-    <li>Lists every official version from Mojang's version manifest, including Alpha, Beta and snapshots.</li>
-    <li>Finds existing vanilla, Fabric, Quilt, Forge and NeoForge installations in <code>.minecraft</code> without modifying them.</li>
-    <li>Downloads game files only from Mojang's own servers. Farlands never bundles or mirrors game files.</li>
-    <li>Keeps separate mods, config, options and server lists for each installation in one shared <code>.minecraft</code>, switched crash-safely.</li>
-    <li>Chooses the right Java automatically, using Mojang's own Java runtimes where needed.</li>
-    <li>Shows Mojang's official release notes for the selected version, and offers simple skin upload.</li>
+    <li><strong>Blazingly fast.</strong> The window pops up in a fraction of a second. No splash screen, no loading
+    screen; everything slow happens in the background while you're already looking at it. Switching
+    to another installation's mods and settings takes under half a second.</li>
+    <li><strong>Mods and settings per installation, one shared <code>.minecraft</code>.</strong> Your modded and
+    vanilla setups never mix, and the first time you play a new version you choose whether its
+    settings start fresh or get copied from another installation.</li>
+    <li><strong>Safe with your files.</strong> Every switch is copied and checked before anything is moved, so if
+    the game or the launcher crashes halfway, nothing is lost and it sorts itself out on the next start.
+    You can back up any installation's mods and settings with one click.</li>
+    <li><strong>Every official version.</strong> Alpha, Beta, releases and snapshots, straight from Mojang's
+    version list. The right Java is picked for you, using Mojang's own Java where needed.</li>
+    <li><strong>Plays nicely with what you have.</strong> Existing vanilla, Fabric, Quilt, Forge and NeoForge
+    installations are found and left exactly as they are.</li>
+    <li><strong>A real account sign-in.</strong> You sign in with your Microsoft account, and Farlands checks that
+    you own Minecraft: Java Edition. There's no offline or cracked mode, and there never will be.</li>
+    <li><strong>The little things.</strong> Mojang's official release notes for the version you picked, simple
+    skin upload, and a log viewer for when something goes wrong.</li>
+    <li>Game files only ever come from Mojang's own servers. Farlands never bundles or mirrors them.</li>
   </ul>
 
   <h2 id="status">Status</h2>

@@ -6,26 +6,52 @@
 > Farlands Launcher is an independent project by Kaddu, who owns it and is responsible for it.
 > Contact: [contactfarlandslauncher@proton.me](mailto:contactfarlandslauncher@proton.me)
 
-FARLANDS is a small, native Minecraft Java Edition launcher for Linux (Fedora KDE first).
-Open it, pick an installation, press Play. It covers every official version, from Alpha
-and Beta to the latest snapshot. All versions share one `.minecraft` directory, while
-each installation keeps its own mods, config, `options.txt` and server list.
+Farlands is a free, open-source launcher for Minecraft: Java Edition that keeps your mods
+and settings apart for every version, without making you juggle 50 instances. And it's
+blazingly fast. It runs on Linux right now (Fedora KDE is my main target), and Windows
+support is planned.
+
+Website: <https://kaddu-codes.github.io/farlands-launcher/>
 
 > **Status: early development, not released yet.** Starting the game needs Mojang's
 > approval of this launcher's application ID, which is pending. Until then, sign-in stops
 > after Microsoft and Xbox Live, and Play stays disabled.
 
+## Why I made it
+
+The official launcher handles versions really well. The trouble is everything around them:
+every version shares the same `options.txt`, mods folder and config. Go from a modded 1.21
+setup to Beta 1.7.3 and back, and your mods end up in the wrong place and your keybinds, FOV
+and video settings get mixed up every time.
+
+Instance-based launchers fix that by giving every version its own full game folder. But
+then you end up with something like 50 instances, and your worlds, resource packs and
+screenshots are scattered across all of them.
+
+Farlands keeps one normal `.minecraft` folder, so worlds, resource packs and screenshots
+stay in one place. Each installation just gets its own mods, config, `options.txt` and
+server list. Press Play and Farlands swaps in the right ones; close the game and it saves
+them again.
+
 ## Features
 
-- The main window appears instantly. There are no splash or loading screens.
-- Genuine Microsoft account sign-in. Tokens are kept in the system keyring.
-- Official Mojang versions: releases, snapshots, Beta, Alpha. Install, verify and repair.
-- Discovers existing vanilla, Fabric, Forge and NeoForge installations without modifying them.
-- Automatic Java selection, using Mojang's runtimes where needed.
-- Per-installation profiles stored in `.minecraft/.farlands/profiles/`. Switching between
-  them is crash-safe, and profiles can be backed up.
-- Official release notes on the notice board, simple skin upload, and a log viewer.
-- Works offline where Microsoft and Minecraft authentication allow it.
+- **Blazingly fast.** The window pops up in a fraction of a second, with no splash or
+  loading screen. Slow work happens in the background. Switching to another
+  installation's mods and settings takes under half a second.
+- **Mods and settings per installation**, all in one shared `.minecraft`. The first time
+  you play a version, you choose whether its settings start fresh or are copied from
+  another installation.
+- **Safe with your files.** Switches are copied and checked before anything is moved, so
+  a crash halfway loses nothing and is sorted out on the next start. Profiles can be
+  backed up with one click, and backups are never deleted.
+- **Every official version:** Alpha, Beta, releases and snapshots. Install, verify and
+  repair, with the right Java picked automatically.
+- **Leaves what you have alone.** Existing vanilla, Fabric, Quilt, Forge and NeoForge
+  installations are found without being modified.
+- **A real sign-in.** Microsoft account, ownership check, refresh token in the system
+  keyring. No offline or cracked mode, ever.
+- Mojang's official release notes on the notice board, simple skin upload, a log viewer,
+  and it keeps working offline where sign-in allows it.
 
 ## Requirements
 
