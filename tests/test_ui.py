@@ -312,3 +312,27 @@ def test_settings_dialog_game_options(qapp):
     d.java_auto.setChecked(True)
     d.apply()
     assert s.java_path is None
+
+
+def test_bottom_bar_never_overlaps_at_minimum_size(qapp, no_network):
+    """Small windows used to push the installation field under the buttons."""
+    from PySide6.QtCore import QRect
+
+    w = MainWindow(config.Settings())
+    w.account._set(AccountState.AWAITING_APPROVAL, "Microsoft account",
+                   "Signed in. Minecraft sign-in awaits Mojang's approval of this launcher.")
+    w.show()
+    for width in (w.minimumWidth(), 860, 960):
+        w.resize(width, w.minimumHeight())
+        qapp.processEvents()
+        assert w.width() >= w.centralWidget().minimumSizeHint().width()
+        widgets = [w.version_combo, w.edit_button, w.settings_button, w.play_button,
+                   w.sign_in_button, w.skin_button, w.account_detail]
+        if hasattr(w, "logo"):
+            widgets.append(w.logo)
+        rects = [QRect(x.mapTo(w, x.rect().topLeft()), x.size()) for x in widgets]
+        for i, a in enumerate(rects):
+            assert w.rect().contains(a), (width, widgets[i])
+            for j in range(i + 1, len(rects)):
+                assert not a.intersects(rects[j]), (width, widgets[i], widgets[j])
+    w.close()

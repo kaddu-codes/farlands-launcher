@@ -11,8 +11,8 @@ import html
 import logging
 import os
 
-from PySide6.QtCore import QByteArray, Qt, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QPainter
+from PySide6.QtCore import QByteArray, QRect, QSize, Qt, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -93,6 +93,33 @@ class ElidedLabel(QLabel):
         p.end()
 
 
+class LogoLabel(QWidget):
+    """The logo at full size when there is room, scaled down (never cut) when there is not."""
+
+    def __init__(self, pixmap: QPixmap, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._pixmap = pixmap
+        self._natural = pixmap.deviceIndependentSize().toSize()
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.setFixedHeight(self._natural.height())
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return self._natural
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return QSize(self._natural.width() // 2, self._natural.height())
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        size = self._natural
+        if size.width() > self.width() or size.height() > self.height():
+            size = size.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        target = QRect(0, (self.height() - size.height()) // 2, size.width(), size.height())
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        p.drawPixmap(target, self._pixmap)
+        p.end()
+
+
 class TexturedPanel(QWidget):
     """Tiles one of Farlands' textures, optionally darkened for readable text."""
 
@@ -160,6 +187,9 @@ class MainWindow(QMainWindow):
             "Not signed in" if not settings.account_name else "Saved account",
         )
         self._update_sidebar()
+        # Never smaller than what the layout needs; below that Qt would overlap widgets.
+        needed = root.minimumSizeHint()
+        self.setMinimumSize(max(760, needed.width()), max(460, needed.height()))
         self._restore_geometry()
 
     # --- construction --------------------------------------------------------------
@@ -246,12 +276,10 @@ class MainWindow(QMainWindow):
         if logo.isNull():
             row.addWidget(Wordmark(pixel=5), 0, Qt.AlignmentFlag.AlignVCenter)
         else:
-            label = QLabel()
-            label.setPixmap(logo)
-            label.setAccessibleName(APP_NAME)
-            label.setToolTip(APP_NAME)
-            row.addWidget(label, 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addStretch(1)
+            self.logo = LogoLabel(logo)
+            self.logo.setAccessibleName(APP_NAME)
+            self.logo.setToolTip(APP_NAME)
+            row.addWidget(self.logo, 1, Qt.AlignmentFlag.AlignVCenter)
 
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
@@ -308,7 +336,9 @@ class MainWindow(QMainWindow):
         self.play_button.clicked.connect(self._on_play)
         self._populating = False
         for button in (self.settings_button, self.play_button):
-            button.setFixedWidth(150)
+            button.setMinimumWidth(110)
+            button.setMaximumWidth(150)
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         grid.addWidget(self.settings_button, 0, 2)
         grid.addWidget(self.play_button, 1, 2, 2, 1, Qt.AlignmentFlag.AlignTop)
         row.addLayout(grid)

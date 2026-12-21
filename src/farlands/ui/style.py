@@ -53,7 +53,7 @@ QPushButton#playButton:disabled {{
 
 QComboBox {{
     background: #ffffff; color: #111111; border: 2px solid #111;
-    padding: 3px 6px; border-radius: 0; min-width: 230px;
+    padding: 3px 6px; border-radius: 0; min-width: 140px;
 }}
 QComboBox:disabled {{ color: #777777; background: #dddddd; }}
 QComboBox QAbstractItemView {{ background: #ffffff; color: #111; selection-background-color: {GREEN}; selection-color: #fff; }}
