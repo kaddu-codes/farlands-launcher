@@ -11,6 +11,19 @@ QWidget#root {{ background: #1b1b1b; }}
 QTextBrowser#noticeText {{
     background: transparent; color: #dedede; border: none; font-size: 11pt;
 }}
+QTextBrowser#noticeText QScrollBar:vertical {{
+    background: rgba(0, 0, 0, 90); width: 10px; margin: 0; border: none;
+}}
+QTextBrowser#noticeText QScrollBar::handle:vertical {{
+    background: rgba(255, 255, 255, 70); min-height: 24px; border: none;
+}}
+QTextBrowser#noticeText QScrollBar::handle:vertical:hover {{ background: rgba(255, 255, 255, 110); }}
+QTextBrowser#noticeText QScrollBar::add-line:vertical, QTextBrowser#noticeText QScrollBar::sub-line:vertical {{
+    height: 0; border: none; background: none;
+}}
+QTextBrowser#noticeText QScrollBar::add-page:vertical, QTextBrowser#noticeText QScrollBar::sub-page:vertical {{
+    background: none;
+}}
 QLabel#sidebar {{ color: #dedede; font-size: 10pt; }}
 
 QWidget#bottomBar QLabel {{ color: #eeeeee; }}
