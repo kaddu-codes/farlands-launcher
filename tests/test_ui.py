@@ -268,5 +268,6 @@ def test_contact_and_responsibility_shown(window):
     from farlands import CONTACT_EMAIL, DISCLAIMER
 
     assert f"mailto:{CONTACT_EMAIL}" in window.sidebar.text()
-    about = SettingsDialog(config.Settings()).about_text.text()
+    dialog = SettingsDialog(config.Settings())  # keep a reference while reading it
+    about = dialog.about_text.text()
     assert CONTACT_EMAIL in about and "responsible" in about and DISCLAIMER in about
