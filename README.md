@@ -1,0 +1,50 @@
+# Farlands Launcher
+
+**Every version. One launcher.**
+
+FARLANDS is a small, native Minecraft Java Edition launcher for Linux (Fedora KDE first).
+Open it, pick an installation, press Play. It covers every official version, from Alpha
+and Beta to the latest snapshot. All versions share one `.minecraft` directory, while
+each installation keeps its own mods, config, `options.txt` and server list.
+
+> **Status: early development (Stage 1 — research).** The launcher does not run yet.
+
+## Planned features
+
+- The main window appears instantly. There are no splash or loading screens.
+- Genuine Microsoft account sign-in. Tokens are kept in the system keyring.
+- Official Mojang versions: releases, snapshots, Beta, Alpha.
+- Discovers existing vanilla, Fabric, Forge and NeoForge installations without modifying them.
+- Automatic Java selection, using Mojang's runtimes where needed.
+- Per-installation profiles stored in `.minecraft/.farlands/profiles/`. Switching between
+  them is crash-safe.
+- Simple skin upload, and a compact changelog from official release notes.
+- Works offline where Microsoft and Minecraft authentication allow it.
+
+## Requirements (planned)
+
+- Linux. Fedora KDE is the primary target.
+- Python 3.10 or newer. Development uses 3.15.
+- PySide6, minecraft-launcher-lib, keyring, psutil.
+- A Secret Service keyring, such as KWallet or GNOME Keyring.
+- A Microsoft account that owns Minecraft: Java Edition.
+
+## Development
+
+```bash
+python -m venv .venv
+.venv/bin/pip install -e .[dev]
+.venv/bin/pytest
+.venv/bin/farlands --version   # the window does not exist yet (Stage 2)
+```
+
+## Licence
+
+Farlands Launcher is free software, licensed under the
+[GNU General Public License v3.0 or later](LICENSE).
+
+The Azure client ID in `src/farlands/auth/microsoft.py` belongs to this project. Forks and
+other launchers must register their own.
+
+Farlands Launcher is not affiliated with or endorsed by Mojang Studios or Microsoft.
+Minecraft is a trademark of Mojang Synergies AB.

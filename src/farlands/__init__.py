@@ -1,0 +1,10 @@
+"""Farlands Launcher: a native Minecraft: Java Edition launcher.
+
+Copyright (C) 2026 Farlands Launcher contributors.
+SPDX-License-Identifier: GPL-3.0-or-later
+"""
+
+APP_NAME = "Farlands Launcher"
+APP_ID = "io.farlands.Launcher"
+
+__version__ = "0.1.0.dev0"
