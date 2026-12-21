@@ -175,3 +175,90 @@ def test_disclaimer_everywhere(window, capsys):
     root = Path(__file__).resolve().parent.parent
     for f in ("README.md", "pyproject.toml"):
         assert DISCLAIMER in (root / f).read_text(), f
+
+
+# --- Stage 3: installations in the main window ------------------------------------
+
+import fake_minecraft  # noqa: E402
+
+from farlands.ui.version_browser import VersionBrowser  # noqa: E402
+
+
+@pytest.fixture
+def mc_window(qapp, no_network, tmp_path):
+    mc = fake_minecraft.make(tmp_path / ".minecraft")
+    w = MainWindow(config.Settings(game_dir=str(mc)))
+    w.show()
+    w.start_background_jobs()
+    assert wait_until(lambda: w.library.loaded and w.version_combo.isEnabled())
+    yield w, mc
+    w.close()
+
+
+def test_installations_listed_and_selection_remembered(mc_window):
+    w, mc = mc_window
+    texts = [w.version_combo.itemText(i) for i in range(w.version_combo.count())]
+    assert "Release 26.4.1" in texts and texts[-1] == "Browse all versions…"
+    assert any("(unrecognised)" in t for t in texts)
+    assert not any("1.19.4" in t for t in texts)  # metadata-only versions stay in the browser
+    assert w.library.show_version("1.19.4") == "v:1.19.4"
+    w.select_installation("v:1.19.4")
+    assert "(not downloaded)" in w.version_combo.currentText()
+    w.select_installation("v:neoforge-21.1.227")
+    assert "NeoForge" in w.sidebar.text() and "Found in versions/" in w.sidebar.text()
+    saved = config.load()
+    assert saved.last_installation == "v:neoforge-21.1.227"
+    assert saved.last_installation_label == "NeoForge 21.1.227 · 1.21.1"
+    assert w.edit_button.isEnabled()
+    # Offline: the manifest refresh failed and the window says so.
+    assert wait_until(lambda: "Offline" in w.status_label.text())
+
+
+def test_cached_selection_shown_before_discovery(qapp, no_network, tmp_path):
+    s = config.Settings(game_dir=str(tmp_path), last_installation="v:x", last_installation_label="My last world")
+    w = MainWindow(s)
+    assert w.version_combo.currentText() == "My last world" and not w.version_combo.isEnabled()
+    w.close()
+
+
+def test_add_edit_remove_through_controller(mc_window):
+    w, mc = mc_window
+    before = fake_minecraft.snapshot(mc / "versions")
+    key = w.library.add("rd-132211", "Very old", None, True)
+    w.select_installation(key)
+    assert w.version_combo.currentText().startswith("★ Very old") and "(not installed)" in w.version_combo.currentText()
+    assert "Not installed" in w.play_button.toolTip()
+    inst = w.current_installation()
+    w.library.update(inst, "Renamed", "/games/x", False)
+    w.select_installation(key)
+    assert w.current_installation().display_name == "Renamed" and "/games/x" in w.sidebar.text()
+    w.library.remove(w.library.find("v:26.4.1"))
+    assert w.library.find("v:26.4.1") is None
+    assert w.library.show_version("26.4.1") == "v:26.4.1" and w.library.find("v:26.4.1") is not None
+    assert fake_minecraft.snapshot(mc / "versions") == before
+
+
+def test_version_browser_filters(mc_window):
+    w, _ = mc_window
+    from farlands.minecraft.installations import version_rows
+    from farlands.minecraft.versions import parse
+    from test_versions import DATA
+
+    rows = version_rows(w.library.local, parse(DATA), w.library.store)
+    b = VersionBrowser(rows, True)
+    ids = lambda: [r["id"] for r in b.visible_rows()]
+    assert "26.4.1" in ids() and "26w14a" not in ids()  # snapshots off by default
+    b.type_boxes["snapshot"].setChecked(True)
+    assert "26w14a" in ids()
+    b.installed_only.setChecked(True)
+    assert "26w14a" not in ids() and "26.4.1" in ids()
+    b.search.setText("fabric")
+    assert ids() == ["fabric-loader-0.17.3-1.21.10"]
+    b.search.setText("")
+    b.installed_only.setChecked(False)
+    b.recent_only.setChecked(True)
+    assert ids() == [] and "Nothing has been played" in b.count.text()
+    b.recent_only.setChecked(False)
+    b.list.setCurrentRow(0)
+    b.accept()
+    assert b.selected_version

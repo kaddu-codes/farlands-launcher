@@ -29,7 +29,11 @@ from PySide6.QtWidgets import (
 
 from farlands import APP_NAME, DISCLAIMER, config
 from farlands.ui import textures
+from farlands.minecraft import installations
 from farlands.ui.account import AccountController, AccountState
+from farlands.ui.installation_dialog import InstallationDialog, describe
+from farlands.ui.library import LibraryController
+from farlands.ui.version_browser import VersionBrowser
 from farlands.ui.settings_dialog import SettingsDialog
 from farlands.ui.style import LINK, STYLESHEET
 from farlands.ui.wordmark import Wordmark
@@ -43,6 +47,7 @@ LINKS = [
     ("Report a problem", f"{REPO_URL}/issues"),
 ]
 
+BROWSE = "__browse__"
 SAMPLE_ENV = "FARLANDS_SAMPLE_DATA"
 SAMPLE_INSTALLATIONS = [  # temporary layout data, only with FARLANDS_SAMPLE_DATA=1
     "SAMPLE · Release 26.4.1",
@@ -103,6 +108,10 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._build_status_strip())
         self.setCentralWidget(root)
 
+        self.library = LibraryController(settings.minecraft_dir(), self)
+        self.library.changed.connect(self._on_installations)
+        self.library.status.connect(self.set_status)
+
         self.account = AccountController(settings, self)
         self.account.changed.connect(self._on_account_changed)
         self.account.status.connect(self.set_status)
@@ -112,6 +121,7 @@ class MainWindow(QMainWindow):
             settings.account_name or "",
             "Not signed in" if not settings.account_name else "Saved account",
         )
+        self._update_sidebar()
         self._restore_geometry()
 
     # --- construction --------------------------------------------------------------
@@ -139,17 +149,23 @@ class MainWindow(QMainWindow):
         self.sidebar.setWordWrap(True)
         self.sidebar.setMinimumWidth(220)
         self.sidebar.setMaximumWidth(280)
-        self._update_sidebar()
         row.addWidget(self.sidebar, 1)
         return area
 
     def _update_sidebar(self) -> None:
         head = "font-size:15pt; font-weight:bold; color:#ffffff"
-        if self.sample_data:
+        inst = self.current_installation()
+        if self.sample_data and inst is None:
             install = "SAMPLE · Release 26.4.1<br>SAMPLE · Vanilla<br>SAMPLE · never played"
-        else:
+        elif inst is None:
             install = "<span style='color:#9a9a9a'>No installation selected.</span>"
-        game_dir = html.escape(str(self.settings.minecraft_dir()))
+        else:
+            install = f"<b>{html.escape(inst.display_name)}</b><br>" + "<br>".join(
+                f"<span style='color:#9a9a9a'>{html.escape(k)}:</span> {html.escape(v)}"
+                for k, v in describe(inst)
+            )
+        own_dir = inst.record.game_dir if inst and inst.record and inst.record.game_dir else None
+        game_dir = html.escape(own_dir or str(self.settings.minecraft_dir()))
         links = "<br>".join(
             f"<a style='color:{LINK}' href='{url}'>{html.escape(text)}</a>" for text, url in LINKS
         )
@@ -188,10 +204,22 @@ class MainWindow(QMainWindow):
             self.version_combo.addItems(SAMPLE_INSTALLATIONS)
             self.version_combo.setToolTip("Sample entries for layout testing only.")
         else:
-            self.version_combo.setPlaceholderText("No installations loaded")
+            # Until discovery finishes, show the last selection from the cache.
+            if self.settings.last_installation_label:
+                self.version_combo.addItem(self.settings.last_installation_label)
+            else:
+                self.version_combo.setPlaceholderText("Looking for installations")
             self.version_combo.setEnabled(False)
-            self.version_combo.setToolTip("The version list arrives in Stage 3.")
-        grid.addWidget(self.version_combo, 0, 1)
+        self.version_combo.currentIndexChanged.connect(self._on_combo_changed)
+        self.edit_button = QPushButton("Edit")
+        self.edit_button.setToolTip("Name, game directory and favourite for this installation.")
+        self.edit_button.setEnabled(False)
+        self.edit_button.clicked.connect(self.edit_installation)
+        combo_row = QHBoxLayout()
+        combo_row.setSpacing(6)
+        combo_row.addWidget(self.version_combo, 1)
+        combo_row.addWidget(self.edit_button)
+        grid.addLayout(combo_row, 0, 1)
 
         grid.addWidget(QLabel("Account:", objectName="fieldLabel"), 1, 0, right)
         self.account_name = QLabel(objectName="accountName")
@@ -218,6 +246,7 @@ class MainWindow(QMainWindow):
         self.play_button = QPushButton("Play", objectName="playButton")
         self.play_button.setEnabled(False)
         self.play_button.setToolTip("Launching arrives in Stage 4.")
+        self._populating = False
         for button in (self.settings_button, self.play_button):
             button.setFixedWidth(150)
         grid.addWidget(self.settings_button, 0, 2)
@@ -252,6 +281,98 @@ class MainWindow(QMainWindow):
     def start_background_jobs(self) -> None:
         """Called once, after the window is visible."""
         self.account.start()
+        if not self.sample_data:
+            self.library.start()
+
+    # --- installations ---------------------------------------------------------------
+
+    def current_installation(self) -> installations.Installation | None:
+        key = self.version_combo.currentData()
+        return self.library.find(key) if isinstance(key, str) and key != BROWSE else None
+
+    def _on_installations(self, items: list) -> None:
+        self._populating = True
+        wanted = self.version_combo.currentData() or self.settings.last_installation
+        self.version_combo.clear()
+        self.version_combo.setPlaceholderText("No installations yet")
+        for inst in items:
+            text = inst.display_name
+            if inst.favourite:
+                text = f"★ {text}"
+            if inst.local is None:
+                text += "  (not installed)"
+            elif not inst.local.recognised:
+                text += "  (unrecognised)"
+            elif not inst.local.downloaded:
+                text += "  (not downloaded)"
+            elif inst.local.problem:
+                text += "  (incomplete)"
+            self.version_combo.addItem(text, inst.key)
+        self.version_combo.insertSeparator(self.version_combo.count())
+        self.version_combo.addItem("Browse all versions…", BROWSE)
+        index = self.version_combo.findData(wanted)
+        self.version_combo.setCurrentIndex(index if index >= 0 else (0 if items else -1))
+        self.version_combo.setEnabled(True)
+        self._populating = False
+        self._on_combo_changed()
+
+    def _on_combo_changed(self, _index: int = -1) -> None:
+        if self._populating:
+            return
+        if self.version_combo.currentData() == BROWSE:
+            self._populating = True
+            index = self.version_combo.findData(self.settings.last_installation)
+            self.version_combo.setCurrentIndex(index)
+            self._populating = False
+            self.browse_versions()
+            return
+        inst = self.current_installation()
+        self.edit_button.setEnabled(inst is not None)
+        if inst is not None:
+            self.play_button.setToolTip(
+                "Launching arrives in Stage 4." if inst.installed
+                else "Not installed. Installing arrives in Stage 4."
+            )
+            if (self.settings.last_installation, self.settings.last_installation_label) != (inst.key, inst.display_name):
+                self.settings.last_installation = inst.key
+                self.settings.last_installation_label = inst.display_name
+                self._save_settings()
+        self._update_sidebar()
+
+    def select_installation(self, key: str) -> None:
+        index = self.version_combo.findData(key)
+        if index >= 0:
+            self.version_combo.setCurrentIndex(index)
+
+    def browse_versions(self) -> None:
+        lib = self.library
+        rows = installations.version_rows(lib.local, lib.manifest, lib.store)
+        dialog = VersionBrowser(rows, lib.manifest is not None, self)
+        if not dialog.exec() or not dialog.selected_version:
+            return
+        version_id = dialog.selected_version
+        key = lib.show_version(version_id)
+        if key is None:  # not on this computer: create a Farlands installation for it
+            draft = installations.Installation("new", version_id, None, None,
+                                               lib.manifest.by_id.get(version_id) if lib.manifest else None)
+            edit = InstallationDialog(draft, self.settings.minecraft_dir(), new=True, parent=self)
+            if not edit.exec() or edit.result_action != "save":
+                return
+            key = lib.add(version_id, edit.name, edit.game_dir, edit.favourite.isChecked())
+        self.select_installation(key)
+
+    def edit_installation(self) -> None:
+        inst = self.current_installation()
+        if inst is None:
+            return
+        dialog = InstallationDialog(inst, self.settings.minecraft_dir(), parent=self)
+        if not dialog.exec():
+            return
+        if dialog.result_action == "remove":
+            self.library.remove(inst)
+        elif dialog.result_action == "save":
+            self.library.update(inst, dialog.name, dialog.game_dir, dialog.favourite.isChecked())
+            self.select_installation(inst.key)
 
     def set_status(self, message: str, busy: bool = False) -> None:
         self.status_label.setText(message.strip().strip("…") + ("…" if busy else ""))
@@ -285,8 +406,11 @@ class MainWindow(QMainWindow):
     def open_settings(self) -> None:
         dialog = SettingsDialog(self.settings, self)
         if dialog.exec():
+            old_dir = self.settings.minecraft_dir()
             dialog.apply()
             self._save_settings()
+            if self.settings.minecraft_dir() != old_dir and not self.sample_data:
+                self.library.rescan(self.settings.minecraft_dir())
             self._update_sidebar()
 
     def _restore_geometry(self) -> None:

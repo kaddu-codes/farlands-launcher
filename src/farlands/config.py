@@ -28,7 +28,8 @@ class Settings:
     game_dir: str | None = None  # None means the default ~/.minecraft
     remember_window: bool = True
     window_geometry: str | None = None  # base64 of QWidget.saveGeometry()
-    last_installation: str | None = None
+    last_installation: str | None = None  # installation key, e.g. "v:26.4.1"
+    last_installation_label: str | None = None  # shown before discovery finishes
     account_name: str | None = None  # cached for display before sign-in refresh
     account_uuid: str | None = None
     extra: dict[str, Any] = field(default_factory=dict, repr=False)
@@ -42,6 +43,7 @@ _TYPES: dict[str, tuple[type, ...]] = {
     "remember_window": (bool,),
     "window_geometry": (str, type(None)),
     "last_installation": (str, type(None)),
+    "last_installation_label": (str, type(None)),
     "account_name": (str, type(None)),
     "account_uuid": (str, type(None)),
 }

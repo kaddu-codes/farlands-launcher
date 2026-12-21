@@ -1,0 +1,136 @@
+"""Create or edit an installation: name, game directory, favourite, remove-from-list."""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from farlands.minecraft.installations import Installation
+from farlands.minecraft.versions import TYPE_LABELS
+
+
+def describe(inst: Installation) -> list[tuple[str, str]]:
+    """Facts about an installation for dialogs and the sidebar."""
+    rows = [("Version", inst.version_id),
+            ("Type", TYPE_LABELS.get(inst.version_type or "", "Unknown")),
+            ("Loader", inst.loader_label)]
+    if inst.managed:
+        rows.append(("Source", "Farlands installation"))
+    elif inst.local is not None:
+        rows.append(("Source", "Found in versions/"))
+    if inst.local is None:
+        rows.append(("Status", "Not installed"))
+    elif inst.local.problem:
+        rows.append(("Status", inst.local.problem))
+    elif not inst.local.downloaded:
+        rows.append(("Status", "Game files not downloaded yet"))
+    else:
+        rows.append(("Status", "Installed"))
+    played = inst.last_played
+    rows.append(("Last played", time.strftime("%d %b %Y", time.localtime(played)) if played else "Never with Farlands"))
+    if inst.local is not None and inst.local.size_bytes:
+        rows.append(("Size", f"{inst.local.size_bytes / 1_048_576:.0f} MB (version files)"))
+    return rows
+
+
+class InstallationDialog(QDialog):
+    """``result_action`` is "save", "remove" or None after exec()."""
+
+    def __init__(self, inst: Installation, shared_dir: Path, new: bool = False,
+                 parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.inst = inst
+        self.shared_dir = shared_dir
+        self.result_action: str | None = None
+        self.setWindowTitle("New installation" if new else "Edit installation")
+        record = inst.record
+        self._game_dir = record.game_dir if record else None
+
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+        self.name_edit = QLineEdit(record.name if record and record.name else "")
+        self.name_edit.setPlaceholderText(inst.default_name)
+        form.addRow("Name:", self.name_edit)
+        for label, value in describe(inst):
+            text = QLabel(value)
+            text.setWordWrap(True)
+            form.addRow(f"{label}:", text)
+
+        dir_row = QHBoxLayout()
+        self.dir_label = QLabel()
+        self.dir_label.setWordWrap(True)
+        browse = QPushButton("Browse…")
+        shared = QPushButton("Shared")
+        browse.clicked.connect(self._browse)
+        shared.clicked.connect(self._use_shared)
+        dir_row.addWidget(self.dir_label, 1)
+        dir_row.addWidget(browse)
+        dir_row.addWidget(shared)
+        form.addRow("Game directory:", dir_row)
+        self.favourite = QCheckBox("Favourite")
+        self.favourite.setChecked(inst.favourite)
+        form.addRow("", self.favourite)
+        layout.addLayout(form)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        if not new:
+            remove = buttons.addButton("Remove from list", QDialogButtonBox.ButtonRole.DestructiveRole)
+            remove.setToolTip("Removes it from Farlands' list only. No files are deleted.")
+            remove.clicked.connect(self._remove)
+        buttons.accepted.connect(self._save)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self._refresh()
+        self.resize(500, self.sizeHint().height())
+
+    @property
+    def name(self) -> str | None:
+        return self.name_edit.text().strip() or None
+
+    @property
+    def game_dir(self) -> str | None:
+        return self._game_dir
+
+    def _refresh(self) -> None:
+        self.dir_label.setText(self._game_dir or f"Shared: {self.shared_dir}")
+
+    def _browse(self) -> None:
+        chosen = QFileDialog.getExistingDirectory(self, "Game directory for this installation",
+                                                  self._game_dir or str(self.shared_dir))
+        if chosen:
+            self._game_dir = None if Path(chosen) == self.shared_dir else chosen
+            self._refresh()
+
+    def _use_shared(self) -> None:
+        self._game_dir = None
+        self._refresh()
+
+    def _save(self) -> None:
+        self.result_action = "save"
+        self.accept()
+
+    def _remove(self) -> None:
+        answer = QMessageBox.question(
+            self, "Remove from list",
+            f"Remove “{self.inst.display_name}” from Farlands' list?\n\n"
+            "No files are deleted. A version found in versions/ can be shown again "
+            "from the Versions list.",
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.result_action = "remove"
+            self.accept()
