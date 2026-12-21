@@ -1,3 +1,8 @@
+import os
+import time
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
 import keyring
 import pytest
 from keyring.backend import KeyringBackend
@@ -70,3 +75,34 @@ class FakeSession:
 @pytest.fixture
 def fake_session():
     return FakeSession
+
+
+@pytest.fixture(autouse=True)
+def isolated_dirs(monkeypatch, tmp_path):
+    """Tests never touch the real ~/.config, ~/.local/state or ~/.minecraft."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("FARLANDS_SAMPLE_DATA", raising=False)
+
+
+@pytest.fixture(scope="session")
+def qapp():
+    from PySide6.QtWidgets import QApplication
+
+    return QApplication.instance() or QApplication(["farlands-tests"])
+
+
+def wait_until(predicate, timeout=5.0):
+    """Run the Qt event loop until *predicate* is true."""
+    from PySide6.QtCore import QCoreApplication, QThreadPool
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        QCoreApplication.processEvents()
+        if predicate():
+            return True
+        time.sleep(0.01)
+    QThreadPool.globalInstance().waitForDone(1000)
+    QCoreApplication.processEvents()
+    return predicate()

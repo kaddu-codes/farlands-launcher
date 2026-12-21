@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-import requests
+from typing import TYPE_CHECKING, Any
 
 from farlands import __version__
+
+if TYPE_CHECKING:
+    import requests
+
+# `requests` is imported on first use so that start-up does not pay for it.
 
 USER_AGENT = f"FarlandsLauncher/{__version__}"
 DEFAULT_TIMEOUT = (5.0, 20.0)  # (connect, read) seconds
@@ -17,12 +20,16 @@ class NetworkError(Exception):
 
 
 def new_session() -> requests.Session:
+    import requests
+
     session = requests.Session()
     session.headers["User-Agent"] = USER_AGENT
     return session
 
 
 def request(session: Any, method: str, url: str, **kwargs: Any) -> requests.Response:
+    import requests
+
     kwargs.setdefault("timeout", DEFAULT_TIMEOUT)
     try:
         return session.request(method, url, **kwargs)
