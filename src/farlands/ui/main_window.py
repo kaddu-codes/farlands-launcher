@@ -77,6 +77,22 @@ EMPTY_NOTICE = (
 )
 
 
+class ElidedLabel(QLabel):
+    """One line that ends in "…" when it does not fit; the full text is in the tooltip."""
+
+    def setText(self, text: str) -> None:  # noqa: N802
+        super().setText(text)
+        self.setToolTip(text)
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        p = QPainter(self)
+        rect = self.contentsRect()
+        text = self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, rect.width())
+        p.setPen(self.palette().color(self.foregroundRole()))
+        p.drawText(rect, int(self.alignment() | Qt.AlignmentFlag.AlignVCenter), text)
+        p.end()
+
+
 class TexturedPanel(QWidget):
     """Tiles one of Farlands' textures, optionally darkened for readable text."""
 
@@ -105,7 +121,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(APP_NAME)
         self.setStyleSheet(STYLESHEET)
         self.setMinimumSize(760, 460)
-        self.resize(854, 540)
+        self.resize(960, 600)
 
         root = QWidget(objectName="root")
         layout = QVBoxLayout(root)
@@ -238,8 +254,8 @@ class MainWindow(QMainWindow):
         row.addStretch(1)
 
         grid = QGridLayout()
-        grid.setHorizontalSpacing(10)
-        grid.setVerticalSpacing(6)
+        grid.setHorizontalSpacing(16)
+        grid.setVerticalSpacing(8)
         right = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
         grid.addWidget(QLabel("Installation:", objectName="fieldLabel"), 0, 0, right)
@@ -260,7 +276,7 @@ class MainWindow(QMainWindow):
         self.edit_button.setEnabled(False)
         self.edit_button.clicked.connect(self.edit_installation)
         combo_row = QHBoxLayout()
-        combo_row.setSpacing(6)
+        combo_row.setSpacing(10)
         combo_row.addWidget(self.version_combo, 1)
         combo_row.addWidget(self.edit_button)
         grid.addLayout(combo_row, 0, 1)
@@ -274,7 +290,7 @@ class MainWindow(QMainWindow):
         self.account_detail.setMaximumWidth(250)
         self.account_detail.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         account_row = QHBoxLayout()
-        account_row.setSpacing(6)
+        account_row.setSpacing(10)
         self.sign_in_button = QPushButton("Sign in")
         self.sign_in_button.clicked.connect(self._on_sign_in_clicked)
         self.skin_button = QPushButton("Skin")
@@ -302,7 +318,7 @@ class MainWindow(QMainWindow):
         strip = QWidget(objectName="statusStrip")
         row = QHBoxLayout(strip)
         row.setContentsMargins(10, 3, 10, 3)
-        self.status_label = QLabel("Ready.")
+        self.status_label = ElidedLabel("Ready.")
         # Long messages are clipped rather than pushing the disclaimer out of view.
         self.status_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.progress = QProgressBar()
