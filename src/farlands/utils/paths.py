@@ -35,6 +35,15 @@ def default_minecraft_dir() -> Path:
     return Path.home() / ".minecraft"
 
 
+def display(path: Path | str) -> str:
+    """A path for showing to the user, with the home directory as ``~``."""
+    path = Path(path)
+    try:
+        return "~/" + str(path.relative_to(Path.home()))
+    except ValueError:
+        return str(path)
+
+
 def game_data_dir(minecraft_dir: Path) -> Path:
     """Farlands data inside a game directory: ``<.minecraft>/.farlands``."""
     return minecraft_dir / GAME_DATA_DIR_NAME

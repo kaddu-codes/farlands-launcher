@@ -44,7 +44,8 @@ def describe(inst: Installation) -> list[tuple[str, str]]:
     played = inst.last_played
     rows.append(("Last played", time.strftime("%d %b %Y", time.localtime(played)) if played else "Never with Farlands"))
     if inst.local is not None and inst.local.size_bytes:
-        rows.append(("Size", f"{inst.local.size_bytes / 1_048_576:.0f} MB (version files)"))
+        mb = inst.local.size_bytes / 1_048_576
+        rows.append(("Size", f"{mb:.0f} MB (version files)" if mb >= 1 else "under 1 MB (version files)"))
     return rows
 
 

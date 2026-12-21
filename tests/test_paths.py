@@ -26,3 +26,9 @@ def test_nothing_created(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
     paths.config_dir()
     assert not (tmp_path / "cfg").exists()
+
+
+def test_display_uses_tilde(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert paths.display(tmp_path / ".minecraft") == "~/.minecraft"
+    assert paths.display("/opt/games") == "/opt/games"

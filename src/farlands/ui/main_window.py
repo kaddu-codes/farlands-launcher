@@ -37,6 +37,7 @@ from farlands.ui.version_browser import VersionBrowser
 from farlands.ui.settings_dialog import SettingsDialog
 from farlands.ui.style import LINK, STYLESHEET
 from farlands.ui.wordmark import Wordmark
+from farlands.utils import paths
 
 log = logging.getLogger(__name__)
 
@@ -166,7 +167,7 @@ class MainWindow(QMainWindow):
                 for k, v in describe(inst)
             )
         own_dir = inst.record.game_dir if inst and inst.record and inst.record.game_dir else None
-        game_dir = html.escape(own_dir or str(self.settings.minecraft_dir()))
+        game_dir = html.escape(paths.display(own_dir or self.settings.minecraft_dir()))
         links = "<br>".join(
             f"<a style='color:{LINK}' href='{url}'>{html.escape(text)}</a>" for text, url in LINKS
         )
