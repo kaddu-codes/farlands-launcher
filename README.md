@@ -2,6 +2,9 @@
 
 **Every version. One launcher.**
 
+> **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
+> Farlands Launcher is an independent project by Kaddu, who is responsible for it.
+
 FARLANDS is a small, native Minecraft Java Edition launcher for Linux (Fedora KDE first).
 Open it, pick an installation, press Play. It covers every official version, from Alpha
 and Beta to the latest snapshot. All versions share one `.minecraft` directory, while
@@ -50,5 +53,5 @@ Mojang asset.
 The Azure client ID in `src/farlands/auth/microsoft.py` belongs to this project. Forks and
 other launchers must register their own.
 
-Farlands Launcher is not affiliated with or endorsed by Mojang Studios or Microsoft.
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 Minecraft is a trademark of Mojang Synergies AB.

@@ -159,3 +159,19 @@ def test_sidebar_shows_game_dir_and_links(window):
     text = window.sidebar.text()
     assert ".minecraft" in text and "github.com/kaddu-codes/farlands-launcher" in text
     assert "SAMPLE" not in text
+
+
+def test_disclaimer_everywhere(window, capsys):
+    from pathlib import Path
+
+    from farlands import DISCLAIMER
+    from farlands.__main__ import main
+
+    assert DISCLAIMER == "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT."
+    window.show()
+    assert window.disclaimer.text() == DISCLAIMER and window.disclaimer.isVisible()
+    main(["--version"])
+    assert DISCLAIMER in capsys.readouterr().out
+    root = Path(__file__).resolve().parent.parent
+    for f in ("README.md", "pyproject.toml"):
+        assert DISCLAIMER in (root / f).read_text(), f

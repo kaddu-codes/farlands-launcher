@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "farlands-launcher"
 version = "0.1.0.dev0"
-description = "Farlands Launcher: a native Minecraft: Java Edition launcher for Linux"
+description = "Farlands Launcher: a native launcher for Minecraft: Java Edition on Linux. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"

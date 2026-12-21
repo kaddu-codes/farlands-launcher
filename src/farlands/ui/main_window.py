@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from farlands import APP_NAME, config
+from farlands import APP_NAME, DISCLAIMER, config
 from farlands.ui import textures
 from farlands.ui.account import AccountController, AccountState
 from farlands.ui.settings_dialog import SettingsDialog
@@ -230,13 +230,21 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout(strip)
         row.setContentsMargins(10, 3, 10, 3)
         self.status_label = QLabel("Ready.")
+        # Long messages are clipped rather than pushing the disclaimer out of view.
+        self.status_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.progress = QProgressBar()
         self.progress.setRange(0, 0)  # busy indicator for real, running work only
         self.progress.setFixedWidth(140)
         self.progress.setTextVisible(False)
         self.progress.hide()
+        self.disclaimer = QLabel(DISCLAIMER, objectName="disclaimer")
+        self.disclaimer.setToolTip(
+            "Farlands Launcher is an independent project. Its makers, not Mojang or "
+            "Microsoft, are responsible for it."
+        )
         row.addWidget(self.status_label, 1)
         row.addWidget(self.progress)
+        row.addWidget(self.disclaimer)
         return strip
 
     # --- behaviour -----------------------------------------------------------------

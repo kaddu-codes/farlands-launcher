@@ -47,6 +47,7 @@ QComboBox QAbstractItemView {{ background: #ffffff; color: #111; selection-backg
 
 QWidget#statusStrip {{ background: #141414; border-top: 1px solid #000; }}
 QWidget#statusStrip QLabel {{ color: #b8b8b8; font-size: 9pt; }}
+QLabel#disclaimer {{ color: #e0c060; font-size: 8pt; font-weight: bold; }}
 QProgressBar {{
     background: #2e2e2e; border: 1px solid #000; border-radius: 0; max-height: 10px;
 }}

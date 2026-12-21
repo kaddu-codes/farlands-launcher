@@ -8,3 +8,9 @@ APP_NAME = "Farlands Launcher"
 APP_ID = "io.farlands.Launcher"
 
 __version__ = "0.1.0.dev0"
+
+# Required by the Minecraft Usage Guidelines on the product and all related materials.
+DISCLAIMER = (
+    "NOT AN OFFICIAL MINECRAFT PRODUCT. "
+    "NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT."
+)
