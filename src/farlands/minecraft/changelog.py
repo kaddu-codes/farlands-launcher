@@ -212,9 +212,23 @@ def render(version: str, *, entries: dict[str, Entry] | None, notes: Notes | Non
             return f"<h1>Minecraft {v}</h1><p style='color:#9a9a9a'>Loading the official release notes…</p>"
         return (f"<h1>Minecraft {v}</h1><p>The official release notes have not been downloaded yet. "
                 "They appear here once Farlands has been online.</p>")
+    return render_without_notes(version, before_feed, "missing")
+
+
+def render_without_notes(version: str, before_feed: bool, wiki_state: str) -> str:
+    """No official notes. *wiki_state*: "loading", "offline" or "missing" (no wiki page)."""
+    v = html.escape(version)
+    more = f'<p><a href="{NEWS_URL}">Official Minecraft news and articles on Minecraft.net</a></p>'
     if before_feed:
-        return (f"<h1>Minecraft {v}</h1><p>No official release notes are available for {v} here. "
-                f"Mojang's release notes start with Java Edition {FIRST_IN_FEED}; Farlands does not "
-                "show unofficial or reconstructed changelogs.</p>" + more)
-    return (f"<h1>Minecraft {v}</h1><p>Mojang has not published release notes for {v} "
-            "(not every snapshot, pre-release or test version has them).</p>" + more)
+        why = (f"No official release notes are available for {v}. Mojang's release notes start "
+               f"with Java Edition {FIRST_IN_FEED}.")
+    else:
+        why = (f"Mojang has not published release notes for {v} (not every snapshot, "
+               "pre-release or test version has them).")
+    follow = {
+        "loading": "Loading the community changelog from the Minecraft Wiki…",
+        "offline": "Its community changelog from the Minecraft Wiki could not be downloaded right "
+                   "now. It appears here once Farlands is online.",
+        "missing": "The Minecraft Wiki has no changelog page for it either.",
+    }[wiki_state]
+    return f"<h1>Minecraft {v}</h1><p>{why}</p><p style='color:#9a9a9a'>{follow}</p>{more}"

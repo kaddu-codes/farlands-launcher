@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
-from farlands.minecraft import changelog
+from farlands.minecraft import changelog, wiki_changelog
 from farlands.services.workers import Worker, submit
 from farlands.utils import paths
 
@@ -37,7 +37,11 @@ class NoticeController(QObject):
         self._before_feed = False
 
     def set_directory(self, minecraft_dir: Path) -> None:
-        self.cache = changelog.ChangelogCache(paths.game_data_dir(minecraft_dir) / "cache")
+        cache_dir = paths.game_data_dir(minecraft_dir) / "cache"
+        self.cache = changelog.ChangelogCache(cache_dir)
+        self.wiki = wiki_changelog.WikiCache(cache_dir)
+        self._wiki_fetching: set[str] = set()
+        self._wiki_failed: set[str] = set()
 
     def start(self) -> None:
         """Load the cached index, then revalidate it online (both in a worker)."""
@@ -45,6 +49,7 @@ class NoticeController(QObject):
             return
         self._index_loading = True
         self._failed.clear()  # retry notes that failed earlier
+        self._wiki_failed.clear()
         cache = self.cache
 
         def job(progress):
@@ -85,6 +90,9 @@ class NoticeController(QObject):
                                    "official release notes here.</p>")
             return
         entry = self.entries.get(version) if self.entries else None
+        if entry is None and (self.entries is not None or self._before_feed):
+            self._render_wiki(version)  # no official notes: the community changelog
+            return
         notes = self.cache.cached_notes(entry) if entry is not None else None
         loading = False
         unavailable = self.offline or (entry is not None and entry.id in self._failed)
@@ -96,6 +104,41 @@ class NoticeController(QObject):
         self.html_changed.emit(changelog.render(
             version, entries=self.entries, notes=notes, loading=loading,
             offline=unavailable, before_feed=self._before_feed))
+
+    def _render_wiki(self, version: str) -> None:
+        cached = self.wiki.cached(version)
+        unavailable = self.offline or version in self._wiki_failed
+        if cached is not None:
+            self.html_changed.emit(wiki_changelog.render(version, cached))
+            if not unavailable and self.wiki.needs_refresh(version):
+                self._fetch_wiki(version)  # quietly, the cached page stays on screen
+            return
+        if self.wiki.known_missing(version):
+            state = "missing"
+        elif unavailable:
+            state = "offline"
+        else:
+            state = "loading"
+            self._fetch_wiki(version)
+        self.html_changed.emit(changelog.render_without_notes(version, self._before_feed, state))
+
+    def _fetch_wiki(self, version: str) -> None:
+        if version in self._wiki_fetching:
+            return
+        self._wiki_fetching.add(version)
+        wiki = self.wiki
+        worker = Worker(lambda progress: wiki.fetch(version), "wiki-changelog")
+
+        def done(failed: bool) -> None:
+            self._wiki_fetching.discard(version)
+            if failed:
+                self._wiki_failed.add(version)
+            if self._version == version:
+                self._render()
+
+        worker.signals.finished.connect(lambda _r: done(False))
+        worker.signals.failed.connect(lambda exc: done(True))
+        submit(worker)
 
     def _fetch(self, entry: changelog.Entry) -> None:
         if entry.id in self._fetching:

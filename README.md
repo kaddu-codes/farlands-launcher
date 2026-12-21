@@ -50,8 +50,11 @@ them again.
   installations are found without being modified.
 - **A real sign-in.** Microsoft account, ownership check, refresh token in the system
   keyring. No offline or cracked mode, ever.
-- Mojang's official release notes on the notice board, simple skin upload, a log viewer,
-  and it keeps working offline where sign-in allows it.
+- **Changelogs for every version:** Mojang's official release notes from 1.13 on, and for
+  older versions the community changelog from the [Minecraft Wiki](https://minecraft.wiki/),
+  marked as unofficial and credited (CC BY-NC-SA 3.0, fetched and cached on your computer,
+  not included in this repository).
+- Simple skin upload, a log viewer, and it keeps working offline where sign-in allows it.
 
 ## Requirements
 

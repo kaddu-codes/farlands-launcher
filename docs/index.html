@@ -121,8 +121,10 @@
     installations are found and left exactly as they are.</li>
     <li><strong>A real account sign-in.</strong> You sign in with your Microsoft account, and Farlands checks that
     you own Minecraft: Java Edition. There's no offline or cracked mode, and there never will be.</li>
-    <li><strong>The little things.</strong> Mojang's official release notes for the version you picked, simple
-    skin upload, and a log viewer for when something goes wrong.</li>
+    <li><strong>Changelogs for every version.</strong> Mojang's official release notes where they exist (1.13 and
+    later). For older versions like Alpha and Beta, the community changelog from the
+    <a href="https://minecraft.wiki/">Minecraft Wiki</a>, clearly marked as unofficial and credited.</li>
+    <li><strong>The little things.</strong> Simple skin upload, and a log viewer for when something goes wrong.</li>
     <li>Game files only ever come from Mojang's own servers. Farlands never bundles or mirrors them.</li>
   </ul>
 
@@ -136,7 +138,7 @@
     <li class="blocked">Starting the game: needs the Minecraft sign-in below</li>
     <li class="blocked">Minecraft sign-in: waiting for Mojang to approve this launcher's application ID</li>
     <li class="done">Separate mods, config, options and server list for each installation, switched crash-safely</li>
-    <li class="done">Official release notes on the notice board, profile backups, log viewer, offline use</li>
+    <li class="done">Release notes on the notice board (official from Mojang, community changelogs from the Minecraft Wiki for older versions), profile backups, log viewer, offline use</li>
     <li class="blocked">Skin viewing and upload: built, needs the Minecraft sign-in below</li>
     <li class="todo">Packaging (Flatpak/RPM) and the first release</li>
   </ul>
@@ -153,7 +155,7 @@
 
   <h2 id="privacy">Privacy and your data</h2>
   <ul>
-    <li><strong>No Farlands servers.</strong> Farlands talks only to Microsoft (sign-in), Xbox Live, Minecraft Services (profile and skins) and Mojang's servers for downloads, skin images and release notes. It has no servers of its own, no analytics and no tracking.</li>
+    <li><strong>No Farlands servers.</strong> Farlands talks only to Microsoft (sign-in), Xbox Live, Minecraft Services (profile and skins), Mojang's servers for downloads, skin images and release notes, and the Minecraft Wiki (changelogs for versions without official notes; no account data is sent there). It has no servers of its own, no analytics and no tracking.</li>
     <li><strong>Tokens stay on your computer,</strong> in the system keyring. If no keyring is available, sign-in works for that session only; nothing is saved in plain text.</li>
     <li><strong>Logs never contain tokens.</strong> Every log line is filtered to remove access tokens, refresh tokens and sign-in codes.</li>
     <li><strong>Local settings</strong> (window size, selected installation, your player name for display) are stored in <code>~/.config/farlands/</code>. Installation records and caches are stored in <code>.minecraft/.farlands/</code>.</li>

@@ -11,7 +11,8 @@ if TYPE_CHECKING:
 
 # `requests` is imported on first use so that start-up does not pay for it.
 
-USER_AGENT = f"FarlandsLauncher/{__version__}"
+# The project address lets services such as the Minecraft Wiki see who is calling.
+USER_AGENT = f"FarlandsLauncher/{__version__} (+https://github.com/kaddu-codes/farlands-launcher)"
 DEFAULT_TIMEOUT = (5.0, 20.0)  # (connect, read) seconds
 
 
