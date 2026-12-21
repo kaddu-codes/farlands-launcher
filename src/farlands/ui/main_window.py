@@ -15,6 +15,7 @@ from PySide6.QtCore import QByteArray, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QPainter
 from PySide6.QtWidgets import (
     QComboBox,
+    QMessageBox,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -31,6 +32,7 @@ from farlands import APP_NAME, CONTACT_EMAIL, DISCLAIMER, config
 from farlands.ui import textures
 from farlands.minecraft import installations
 from farlands.ui.account import AccountController, AccountState
+from farlands.ui.game import GameController, GameState
 from farlands.ui.installation_dialog import InstallationDialog, describe
 from farlands.ui.library import LibraryController
 from farlands.ui.version_browser import VersionBrowser
@@ -113,6 +115,16 @@ class MainWindow(QMainWindow):
         self.library = LibraryController(settings.minecraft_dir(), self)
         self.library.changed.connect(self._on_installations)
         self.library.status.connect(self.set_status)
+
+        self.game = GameController(settings, self)
+        self.game.state_changed.connect(lambda _s: self._update_play())
+        self.game.progress.connect(self.set_progress)
+        self.game.message.connect(self.set_status)
+        self.game.installed.connect(self._on_installed)
+        self.game.game_started.connect(self._on_game_started)
+        self.game.game_exited.connect(self._on_game_exited)
+        self.game.verified.connect(self._on_verified)
+        self._launched_key: str | None = None
 
         self.account = AccountController(settings, self)
         self.account.changed.connect(self._on_account_changed)
@@ -247,7 +259,7 @@ class MainWindow(QMainWindow):
         self.settings_button.clicked.connect(self.open_settings)
         self.play_button = QPushButton("Play", objectName="playButton")
         self.play_button.setEnabled(False)
-        self.play_button.setToolTip("Launching arrives in Stage 4.")
+        self.play_button.clicked.connect(self._on_play)
         self._populating = False
         for button in (self.settings_button, self.play_button):
             button.setFixedWidth(150)
@@ -329,12 +341,8 @@ class MainWindow(QMainWindow):
             self.browse_versions()
             return
         inst = self.current_installation()
-        self.edit_button.setEnabled(inst is not None)
+        self._update_play()
         if inst is not None:
-            self.play_button.setToolTip(
-                "Launching arrives in Stage 4." if inst.installed
-                else "Not installed. Installing arrives in Stage 4."
-            )
             if (self.settings.last_installation, self.settings.last_installation_label) != (inst.key, inst.display_name):
                 self.settings.last_installation = inst.key
                 self.settings.last_installation_label = inst.display_name
@@ -372,15 +380,115 @@ class MainWindow(QMainWindow):
             return
         if dialog.result_action == "remove":
             self.library.remove(inst)
+        elif dialog.result_action == "verify":
+            self.game.verify(inst, self.settings.minecraft_dir(), self.library.manifest)
+        elif dialog.result_action == "repair":
+            self.game.install(inst, self.settings.minecraft_dir(), self.library.manifest, repair=True)
         elif dialog.result_action == "save":
             self.library.update(inst, dialog.name, dialog.game_dir, dialog.favourite.isChecked())
             self.select_installation(inst.key)
 
     def set_status(self, message: str, busy: bool = False) -> None:
         self.status_label.setText(message.strip().strip("…") + ("…" if busy else ""))
-        self.progress.setVisible(busy)
+        self.progress.setVisible(busy or self.game.state is GameState.INSTALLING)
+
+    def set_progress(self, text: str, value: int, maximum: int) -> None:
+        """Real progress from the installer: -1 keeps the bar, 0/0 is 'working'."""
+        if value >= 0:
+            self.progress.setRange(0, max(maximum, 0))
+            if maximum > 0:
+                self.progress.setValue(min(value, maximum))
+        self.progress.setVisible(True)
+        suffix = f" ({value}/{maximum})" if maximum > 0 and value >= 0 else ""
+        self.status_label.setText(f"{text}{suffix}")
+
+    # --- play / install ----------------------------------------------------------------
+
+    def _play_state(self) -> tuple[str, bool, str]:
+        """(button text, enabled, tooltip) for the current selection and state."""
+        game, inst = self.game.state, self.current_installation()
+        if game is GameState.INSTALLING:
+            return "Cancel", True, "Stop the installation. It can be resumed later."
+        if game in (GameState.STARTING, GameState.RUNNING):
+            return "Running", False, "Minecraft is running."
+        if inst is None:
+            return "Play", False, "Choose an installation first."
+        local = inst.local
+        if local is not None and not local.recognised:
+            return "Play", False, local.problem or "Farlands does not recognise this installation."
+        if not inst.installed:
+            if self.library.manifest is None and not (local and local.recognised):
+                return "Install", False, "Installing needs the official version list. Connect to the internet."
+            why = local.problem if local and local.problem else "Download this version from Mojang."
+            return "Install", True, why
+        state = self.account.state
+        if state is AccountState.SIGNED_IN and self.account.minecraft_token:
+            return "Play", True, f"Start {inst.display_name}."
+        reasons = {
+            AccountState.AWAITING_APPROVAL: "Minecraft sign-in awaits Mojang's approval of this launcher, so the game cannot start yet.",
+            AccountState.OFFLINE: "Starting the game needs an online Minecraft sign-in. Connect to the internet.",
+            AccountState.CHECKING: "Checking your sign-in.",
+            AccountState.SIGNING_IN: "Finish signing in in your browser.",
+        }
+        return "Play", False, reasons.get(state, "Sign in to play.")
+
+    def _update_play(self) -> None:
+        text, enabled, tip = self._play_state()
+        self.play_button.setText(text)
+        self.play_button.setEnabled(enabled)
+        self.play_button.setToolTip(tip)
+        busy = self.game.state is not GameState.IDLE
+        self.version_combo.setEnabled(not busy and self.library.loaded or self.sample_data)
+        self.edit_button.setEnabled(not busy and self.current_installation() is not None)
+
+    def _on_play(self) -> None:
+        inst = self.current_installation()
+        text = self.play_button.text()
+        if text == "Cancel":
+            self.game.cancel()
+        elif inst is None:
+            return
+        elif text == "Install":
+            self.game.install(inst, self.settings.minecraft_dir(), self.library.manifest)
+        elif text == "Play":
+            if not self.account.token_valid():
+                self.set_status("Your Minecraft sign-in has expired. Refreshing it; press Play again.")
+                self.account.start()
+                return
+            self._launched_key = inst.key
+            self.library.mark_played(inst)
+            self.game.launch(inst, self.settings.minecraft_dir(), self.account.profile, self.account.minecraft_token)
+
+    def _on_installed(self, key: str) -> None:
+        if key:
+            self.settings.last_installation = key
+        self.library.start()  # rescan: shows the new state (or "interrupted")
+
+    def _on_game_started(self) -> None:
+        if self.settings.close_on_launch:
+            self.hide()
+
+    def _on_game_exited(self, _code: int) -> None:
+        if not self.isVisible() and self.settings.reopen_on_exit:
+            self.show()
+            self.raise_()
+        elif not self.isVisible():
+            self.close()
+
+    def _on_verified(self, key: str, problems: list) -> None:
+        inst = self.library.find(key)
+        name = inst.display_name if inst else key
+        if problems:
+            self.set_status(f"{name}: {len(problems)} problem(s) found. Use Repair to fix them.")
+            QMessageBox.warning(self, "Verify", f"{name}:\n\n" + "\n".join(f"• {p}" for p in problems)
+                                + "\n\nRepair downloads the missing or damaged files again. Modified "
+                                "official files are moved to .farlands/backups first.")
+        else:
+            self.set_status(f"{name}: all files verified.")
 
     def _on_account_changed(self, state: AccountState, name: str, detail: str) -> None:
+        if hasattr(self, "game"):
+            self._update_play()
         self.account_name.setText(name or "Not signed in")
         self.account_detail.setText(detail if detail != "Not signed in" else "")
         self.sign_in_button.setEnabled(state is not AccountState.CHECKING)
@@ -427,6 +535,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:  # noqa: N802
         self.account.shutdown()
+        self.game.cancel()
         if self.settings.remember_window:
             self.settings.window_geometry = bytes(self.saveGeometry().toBase64()).decode()
         else:

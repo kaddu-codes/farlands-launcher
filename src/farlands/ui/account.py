@@ -43,6 +43,9 @@ class AccountController(QObject):
         super().__init__(parent)
         self.settings = settings
         self.state = AccountState.SIGNED_OUT
+        self.profile = None  # minecraft.Profile while signed in
+        self.minecraft_token = None  # minecraft.MinecraftToken, memory only
+        self.token_time = 0.0
         self._cancel: threading.Event | None = None
 
     # --- public actions ------------------------------------------------------------
@@ -107,6 +110,9 @@ class AccountController(QObject):
                 "Signed in. Minecraft sign-in awaits Mojang's approval of this launcher.",
             )
         else:
+            import time
+
+            self.profile, self.minecraft_token, self.token_time = result.profile, result.minecraft_token, time.time()
             self._remember(result.profile.name, result.profile.uuid)
             self._set(AccountState.SIGNED_IN, result.profile.name, "Minecraft: Java Edition")
         note = "" if result.stored_in_keyring else " No keyring available: sign-in will not be remembered."
@@ -142,6 +148,14 @@ class AccountController(QObject):
         except OSError as exc:
             log.warning("Could not save settings: %s", exc)
 
+    def token_valid(self) -> bool:
+        import time
+
+        t = self.minecraft_token
+        return bool(t) and time.time() - self.token_time < max(60, t.expires_in - 300)
+
     def _set(self, state: AccountState, name: str, detail: str) -> None:
+        if state is not AccountState.SIGNED_IN:
+            self.profile = self.minecraft_token = None
         self.state = state
         self.changed.emit(state, name, detail)

@@ -36,7 +36,7 @@ def test_window_builds_without_network_and_is_honest(window, no_network):
     window.show()
     assert window.isVisible()
     assert no_network == []
-    assert not window.play_button.isEnabled() and "Stage 4" in window.play_button.toolTip()
+    assert not window.play_button.isEnabled() and "Choose an installation" in window.play_button.toolTip()
     assert not window.skin_button.isEnabled()
     assert not window.version_combo.isEnabled() and window.version_combo.count() == 0
     assert "SAMPLE" not in window.notice_text.toPlainText()
@@ -227,7 +227,9 @@ def test_add_edit_remove_through_controller(mc_window):
     key = w.library.add("rd-132211", "Very old", None, True)
     w.select_installation(key)
     assert w.version_combo.currentText().startswith("★ Very old") and "(not installed)" in w.version_combo.currentText()
-    assert "Not installed" in w.play_button.toolTip()
+    # Offline and no cached version list: installing is impossible, and the button says why.
+    assert w.play_button.text() == "Install" and not w.play_button.isEnabled()
+    assert "Connect to the internet" in w.play_button.toolTip()
     inst = w.current_installation()
     w.library.update(inst, "Renamed", "/games/x", False)
     w.select_installation(key)
@@ -271,3 +273,56 @@ def test_contact_and_responsibility_shown(window):
     dialog = SettingsDialog(config.Settings())  # keep a reference while reading it
     about = dialog.about_text.text()
     assert CONTACT_EMAIL in about and "responsible" in about and DISCLAIMER in about
+
+
+# --- Stage 4: Play / Install button ---------------------------------------------------
+
+
+def test_play_button_states(mc_window, monkeypatch):
+    from farlands.minecraft import versions
+    from farlands.ui.game import GameState
+
+    w, mc = mc_window
+    w.select_installation("v:26.4.1")
+    # Installed, but nobody is signed in.
+    assert (w.play_button.text(), w.play_button.isEnabled()) == ("Play", False)
+    assert "Sign in" in w.play_button.toolTip()
+    # Microsoft/Xbox signed in, Mojang has not approved the app yet.
+    w.account._set(AccountState.AWAITING_APPROVAL, "Microsoft account", "x")
+    assert not w.play_button.isEnabled() and "Mojang's approval" in w.play_button.toolTip()
+    # Signed in with a Minecraft token: Play is possible.
+    w.account._set(AccountState.SIGNED_IN, "Notch", "")
+    w.account.minecraft_token = minecraft.MinecraftToken("t" * 20, 86400)
+    w._update_play()
+    assert w.play_button.isEnabled() and w.play_button.text() == "Play"
+    # A metadata-only version with a version list offers Install.
+    w.library.manifest = versions.parse({"versions": [{"id": "1.19.4", "type": "release", "url": "u"}]})
+    w.library.show_version("1.19.4")
+    w.select_installation("v:1.19.4")
+    assert (w.play_button.text(), w.play_button.isEnabled()) == ("Install", True)
+    # Installing turns the button into Cancel and locks the selector.
+    w.game._set(GameState.INSTALLING)
+    assert w.play_button.text() == "Cancel" and not w.version_combo.isEnabled()
+    w.game._set(GameState.RUNNING)
+    assert (w.play_button.text(), w.play_button.isEnabled()) == ("Running", False)
+    w.game._set(GameState.IDLE)
+    # Unrecognised installations can never be played.
+    w.select_installation("v:Beta 1.7.3 - Nostalgia Patch")
+    assert not w.play_button.isEnabled() and "Prism" in w.play_button.toolTip()
+
+
+def test_settings_dialog_game_options(qapp):
+    s = config.Settings()
+    d = SettingsDialog(s)
+    d.java_auto.setChecked(False)
+    d.java_edit.setText("/usr/lib/jvm/java-21/bin/java")
+    d.width.setValue(1280)
+    d.fullscreen.setChecked(True)
+    d.close_on_launch.setChecked(True)
+    d.jvm_args.setText("-Xmx4G")
+    d.apply()
+    assert (s.java_path, s.game_width, s.fullscreen, s.close_on_launch, s.jvm_args) == (
+        "/usr/lib/jvm/java-21/bin/java", 1280, True, True, "-Xmx4G")
+    d.java_auto.setChecked(True)
+    d.apply()
+    assert s.java_path is None

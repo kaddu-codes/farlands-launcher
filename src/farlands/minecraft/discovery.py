@@ -48,7 +48,26 @@ class LocalVersion:
         return self.recognised and (self.has_jar or self.kind != "vanilla")
 
 
+INTERRUPTED = "The installation was interrupted. Press Install to resume it."
+
+
 def discover(minecraft_dir: Path) -> list[LocalVersion]:
+    from dataclasses import replace
+
+    found = _discover(minecraft_dir)
+    marked = _interrupted(minecraft_dir)
+    return [replace(v, problem=INTERRUPTED) if v.id in marked else v for v in found]
+
+
+def _interrupted(minecraft_dir: Path) -> set[str]:
+    # Farlands' own markers (installer.py); reading them changes nothing.
+    try:
+        return {p.stem for p in (minecraft_dir / ".farlands" / "installing").glob("*.json")}
+    except OSError:
+        return set()
+
+
+def _discover(minecraft_dir: Path) -> list[LocalVersion]:
     versions_dir = minecraft_dir / "versions"
     try:
         entries = sorted(os.scandir(versions_dir), key=lambda e: e.name.lower())

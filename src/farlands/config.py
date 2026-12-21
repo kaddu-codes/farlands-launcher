@@ -32,6 +32,13 @@ class Settings:
     last_installation_label: str | None = None  # shown before discovery finishes
     account_name: str | None = None  # cached for display before sign-in refresh
     account_uuid: str | None = None
+    java_path: str | None = None  # None: automatic selection
+    jvm_args: str = "-Xmx2G"
+    game_width: int = 854
+    game_height: int = 480
+    fullscreen: bool = False
+    close_on_launch: bool = False  # hide the launcher while the game runs
+    reopen_on_exit: bool = True
     extra: dict[str, Any] = field(default_factory=dict, repr=False)
 
     def minecraft_dir(self) -> Path:
@@ -46,6 +53,13 @@ _TYPES: dict[str, tuple[type, ...]] = {
     "last_installation_label": (str, type(None)),
     "account_name": (str, type(None)),
     "account_uuid": (str, type(None)),
+    "java_path": (str, type(None)),
+    "jvm_args": (str,),
+    "game_width": (int,),
+    "game_height": (int,),
+    "fullscreen": (bool,),
+    "close_on_launch": (bool,),
+    "reopen_on_exit": (bool,),
 }
 
 
@@ -79,7 +93,7 @@ def load(path: Path | None = None) -> Settings:
     for name, types in _TYPES.items():
         if name in data:
             value = data.pop(name)
-            if isinstance(value, types):
+            if isinstance(value, types) and not (isinstance(value, bool) and bool not in types):
                 setattr(settings, name, value)
             else:
                 log.warning("Ignoring settings value %r: wrong type", name)

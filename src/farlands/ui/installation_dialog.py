@@ -89,6 +89,14 @@ class InstallationDialog(QDialog):
         layout.addLayout(form)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        if not new and inst.local is not None and inst.local.recognised:
+            verify = buttons.addButton("Verify files", QDialogButtonBox.ButtonRole.ActionRole)
+            verify.setToolTip("Check every game file against Mojang's checksums.")
+            verify.clicked.connect(lambda: self._finish("verify"))
+            repair = buttons.addButton("Repair", QDialogButtonBox.ButtonRole.ActionRole)
+            repair.setToolTip("Download missing or damaged files again. Modified official files "
+                              "are moved to .farlands/backups first.")
+            repair.clicked.connect(lambda: self._finish("repair"))
         if not new:
             remove = buttons.addButton("Remove from list", QDialogButtonBox.ButtonRole.DestructiveRole)
             remove.setToolTip("Removes it from Farlands' list only. No files are deleted.")
@@ -122,7 +130,10 @@ class InstallationDialog(QDialog):
         self._refresh()
 
     def _save(self) -> None:
-        self.result_action = "save"
+        self._finish("save")
+
+    def _finish(self, action: str) -> None:
+        self.result_action = action
         self.accept()
 
     def _remove(self) -> None:

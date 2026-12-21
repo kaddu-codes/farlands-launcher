@@ -135,6 +135,10 @@ class LibraryController(QObject):
         self._save()
         self._rebuild()
 
+    def mark_played(self, inst: Installation) -> None:
+        self.store.record_for(inst).last_played = time.time()
+        self._save()
+
     def remove(self, inst: Installation) -> None:
         self.store.remove_from_list(inst)
         self._save()
