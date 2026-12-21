@@ -59,7 +59,7 @@ def describe(inst: Installation, minecraft_dir: Path | None = None) -> list[tupl
 
 
 class InstallationDialog(QDialog):
-    """``result_action`` is "save", "remove" or None after exec()."""
+    """``result_action`` is "save", "remove", "verify", "repair", "backup" or None."""
 
     def __init__(self, inst: Installation, shared_dir: Path, new: bool = False,
                  parent: QWidget | None = None) -> None:
@@ -106,6 +106,15 @@ class InstallationDialog(QDialog):
             repair.setToolTip("Download missing or damaged files again. Modified official files "
                               "are moved to .farlands/backups first.")
             repair.clicked.connect(lambda: self._finish("repair"))
+        if not new and inst.local is not None and inst.local.recognised:
+            from farlands.profiles.mapping import profile_id, uses_shared_dir
+
+            if uses_shared_dir(inst, shared_dir) and (
+                    shared_dir / ".farlands" / "profiles" / profile_id(inst) / "profile.json").is_file():
+                backup = buttons.addButton("Back up profile", QDialogButtonBox.ButtonRole.ActionRole)
+                backup.setToolTip("Copy this installation's mods, config, options.txt and server "
+                                  "list to .farlands/backups. Backups are never deleted.")
+                backup.clicked.connect(lambda: self._finish("backup"))
         if not new:
             remove = buttons.addButton("Remove from list", QDialogButtonBox.ButtonRole.DestructiveRole)
             remove.setToolTip("Removes it from Farlands' list only. No files are deleted.")

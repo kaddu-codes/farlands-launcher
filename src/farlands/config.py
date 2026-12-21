@@ -39,6 +39,7 @@ class Settings:
     fullscreen: bool = False
     close_on_launch: bool = False  # hide the launcher while the game runs
     reopen_on_exit: bool = True
+    new_profile_mode: str = "ask"  # "ask" | "last" | "defaults"
     extra: dict[str, Any] = field(default_factory=dict, repr=False)
 
     def minecraft_dir(self) -> Path:
@@ -60,6 +61,7 @@ _TYPES: dict[str, tuple[type, ...]] = {
     "fullscreen": (bool,),
     "close_on_launch": (bool,),
     "reopen_on_exit": (bool,),
+    "new_profile_mode": (str,),
 }
 
 

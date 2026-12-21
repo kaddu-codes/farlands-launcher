@@ -233,6 +233,39 @@ class ProfileManager:
             target.parent.mkdir(parents=True, exist_ok=True)
             os.rename(staging, target)
 
+    def backup(self, profile_id: str) -> Path:
+        """A verified copy of a profile's current files in backups/ (never auto-deleted)."""
+        if not self.exists(profile_id):
+            raise ProfileError(f"The profile {profile_id} does not exist yet; play it once first.")
+        if self.pending():
+            raise ProfileError("An earlier profile operation did not finish; recover it first.")
+        with self._lock():
+            source = self._content_source(profile_id)
+            if source == self.mc:
+                self.check_not_running()  # live files may be changing while the game runs
+            target = self.backups / f"{time.strftime('%Y%m%d-%H%M%S')}-profile-{profile_id}"
+            n = 1
+            while target.exists():
+                n += 1
+                target = target.with_name(f"{target.name.split('~')[0]}~{n}")
+            partial = target.with_name(target.name + ".partial")
+            for name, _ in ITEMS:
+                if os.path.lexists(source / name):
+                    tree.copy(source / name, partial / name)
+                    if tree.manifest(partial / name) != tree.manifest(source / name):
+                        raise ProfileError(f"The backup of {name} could not be verified. The incomplete "
+                                           f"copy is kept in {partial.relative_to(self.mc)}.")
+            partial.mkdir(parents=True, exist_ok=True)
+            atomic_write_text(partial / "README.txt",
+                              f"Backup of the Farlands profile {profile_id} "
+                              f"({self.info(profile_id).get('name', profile_id)}), {time.ctime()}.\n"
+                              "To use it again: play that installation once in Farlands, close "
+                              "Minecraft, then copy these files into .minecraft (before playing "
+                              "another installation).\n"
+                              "Farlands never deletes this folder.\n")
+            os.rename(partial, target)
+            return target
+
     # --- switching --------------------------------------------------------------------------
 
     def activate(self, target: str) -> None:

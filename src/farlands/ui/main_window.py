@@ -33,12 +33,13 @@ from farlands import APP_NAME, CONTACT_EMAIL, DISCLAIMER, config
 from farlands.ui import textures
 from farlands.minecraft import installations
 from farlands.profiles.mapping import ProfilePlan, profile_id, profile_meta, uses_shared_dir
-from farlands.profiles.switching import ProfileError, ProfileManager
+from farlands.profiles.switching import Inheritance, ProfileError, ProfileManager
 from farlands.services.workers import Worker, submit
 from farlands.ui.account import AccountController, AccountState
 from farlands.ui.game import GameController, GameState
 from farlands.ui.installation_dialog import InstallationDialog, describe
 from farlands.ui.library import LibraryController
+from farlands.ui.notice import NoticeController
 from farlands.ui.version_browser import VersionBrowser
 from farlands.ui.settings_dialog import SettingsDialog
 from farlands.ui.style import LINK, STYLESHEET
@@ -72,8 +73,7 @@ SAMPLE_NOTICE = (
 )
 EMPTY_NOTICE = (
     "<h1>Notice board</h1>"
-    "<p>The official release notes for the selected version will appear here.</p>"
-    "<p style='color:#9a9a9a'>Changelogs arrive in a later stage of development.</p>"
+    "<p>The official release notes for the selected installation appear here.</p>"
 )
 
 
@@ -119,6 +119,10 @@ class MainWindow(QMainWindow):
         self.library = LibraryController(settings.minecraft_dir(), self)
         self.library.changed.connect(self._on_installations)
         self.library.status.connect(self.set_status)
+
+        self.notice = NoticeController(settings.minecraft_dir(), self)
+        self.notice.html_changed.connect(self.notice_text.setHtml)
+        self.notice_text.anchorClicked.connect(self._on_notice_link)
 
         self.game = GameController(settings, self)
         self.game.state_changed.connect(lambda _s: self._update_play())
@@ -192,6 +196,28 @@ class MainWindow(QMainWindow):
             f"<p style='{head}'>Game directory:</p><p>{game_dir}</p>"
             f"<p style='{head}'>Links:</p><p>{links}</p>"
         )
+        self._update_notice(inst)
+
+    def _update_notice(self, inst: installations.Installation | None) -> None:
+        if self.sample_data or not hasattr(self, "notice"):
+            return
+        if inst is None:
+            self.notice.show(None)
+            return
+        from farlands.minecraft.changelog import game_version_of
+
+        version = game_version_of(inst)
+        release = None
+        manifest = self.library.manifest
+        if manifest is not None and version in manifest.by_id:
+            release = manifest.by_id[version].release_time
+        elif inst.local is not None and inst.local.game_version in (None, version):
+            release = inst.local.release_time
+        self.notice.show(version, release)
+
+    def _on_notice_link(self, url: QUrl) -> None:
+        if url.scheme() == "https":
+            QDesktopServices.openUrl(url)
 
     def _build_bottom_bar(self) -> QWidget:
         bar = TexturedPanel("dirt", darken=40)
@@ -253,7 +279,7 @@ class MainWindow(QMainWindow):
         self.sign_in_button.clicked.connect(self._on_sign_in_clicked)
         self.skin_button = QPushButton("Skin")
         self.skin_button.setEnabled(False)
-        self.skin_button.setToolTip("Skin management arrives in a later stage.")
+        self.skin_button.clicked.connect(self.open_skins)
         account_row.addWidget(self.account_detail, 1)
         account_row.addWidget(self.sign_in_button)
         account_row.addWidget(self.skin_button)
@@ -301,6 +327,7 @@ class MainWindow(QMainWindow):
         self.account.start()
         if not self.sample_data:
             self.library.start()
+            self.notice.start()
             self.recover_profiles()
 
     def recover_profiles(self) -> None:
@@ -410,6 +437,8 @@ class MainWindow(QMainWindow):
             self.game.verify(inst, self.settings.minecraft_dir(), self.library.manifest)
         elif dialog.result_action == "repair":
             self.game.install(inst, self.settings.minecraft_dir(), self.library.manifest, repair=True)
+        elif dialog.result_action == "backup":
+            self.backup_profile(inst)
         elif dialog.result_action == "save":
             self.library.update(inst, dialog.name, dialog.game_dir, dialog.favourite.isChecked())
             self.select_installation(inst.key)
@@ -450,6 +479,9 @@ class MainWindow(QMainWindow):
         state = self.account.state
         if state is AccountState.SIGNED_IN and self.account.minecraft_token:
             return "Play", True, f"Start {inst.display_name}."
+        if state is AccountState.OFFLINE and self.settings.account_name:
+            return "Play", True, ("You are offline. Starting the game needs an online Minecraft "
+                                  "sign-in; pressing Play tries to reconnect.")
         reasons = {
             AccountState.AWAITING_APPROVAL: "Minecraft sign-in awaits Mojang's approval of this launcher, so the game cannot start yet.",
             AccountState.OFFLINE: "Starting the game needs an online Minecraft sign-in. Connect to the internet.",
@@ -478,7 +510,8 @@ class MainWindow(QMainWindow):
             self.game.install(inst, self.settings.minecraft_dir(), self.library.manifest)
         elif text == "Play":
             if not self.account.token_valid():
-                self.set_status("Your Minecraft sign-in has expired. Refreshing it; press Play again.")
+                self.set_status("Trying to reach the sign-in services…" if self.account.state is AccountState.OFFLINE
+                                else "Your Minecraft sign-in has expired. Refreshing it; press Play again.")
                 self.account.start()
                 return
             plan = self.profile_plan(inst)
@@ -488,6 +521,17 @@ class MainWindow(QMainWindow):
             self.library.mark_played(inst)
             self.game.launch(inst, self.settings.minecraft_dir(), self.account.profile,
                              self.account.minecraft_token, plan=plan)
+
+    def backup_profile(self, inst: installations.Installation) -> None:
+        manager = ProfileManager(self.settings.minecraft_dir())
+        pid = profile_id(inst)
+        self.set_status(f"Backing up the {inst.display_name} profile…")
+        worker = Worker(lambda progress: manager.backup(pid), "profile-backup")
+        worker.signals.finished.connect(lambda path: self.set_status(
+            f"Backed up {inst.display_name} to {paths.display(path)}."))
+        worker.signals.failed.connect(lambda exc: self.set_status(
+            f"Backup failed: {exc}" if isinstance(exc, (ProfileError, OSError)) else f"Backup failed: {type(exc).__name__}"))
+        self._backup_worker = submit(worker)
 
     def profile_plan(self, inst: installations.Installation) -> ProfilePlan | None | bool:
         """The profile to switch to; None for own game directories, False if cancelled."""
@@ -509,6 +553,10 @@ class MainWindow(QMainWindow):
         live = manager.live_has_content()
         if not adopted and not live and not existing:
             return ProfilePlan(pid, meta, adopt=True, adopt_owner=pid, adopt_owner_meta=meta)
+        mode = self.settings.new_profile_mode
+        if adopted and mode in ("last", "defaults"):  # Settings → Profiles: don't ask
+            source = active if mode == "last" and active and manager.exists(active) else None
+            return ProfilePlan(pid, meta, inheritance=Inheritance(source=source))
         others, seen = [], {pid}
         for other in self.library.items:
             other_id = profile_id(other)
@@ -549,7 +597,31 @@ class MainWindow(QMainWindow):
         else:
             self.set_status(f"{name}: all files verified.")
 
+    def open_skins(self) -> None:
+        from farlands.ui.skin_dialog import SkinDialog
+
+        if not self.account.token_valid():
+            self.set_status("Your Minecraft sign-in has expired. Refreshing it; press Skin again.")
+            self.account.start()
+            return
+        self._skin_dialog = SkinDialog(self.account.profile, self.account.minecraft_token, self)
+        self._skin_dialog.exec()
+        if self._skin_dialog.profile is not self.account.profile:
+            self.account.profile = self._skin_dialog.profile
+
+    def _update_skin_button(self, state: AccountState) -> None:
+        ready = state is AccountState.SIGNED_IN and self.account.profile is not None
+        self.skin_button.setEnabled(ready)
+        self.skin_button.setToolTip(
+            "View or change your Minecraft skin." if ready else
+            "Needs the Minecraft sign-in, which is waiting for Mojang's approval of Farlands."
+            if state is AccountState.AWAITING_APPROVAL else
+            "Connect to the internet to change your skin." if state is AccountState.OFFLINE else
+            "Sign in to view or change your skin.")
+
     def _on_account_changed(self, state: AccountState, name: str, detail: str) -> None:
+        if hasattr(self, "skin_button"):
+            self._update_skin_button(state)
         if hasattr(self, "game"):
             self._update_play()
         self.account_name.setText(name or "Not signed in")
@@ -584,6 +656,8 @@ class MainWindow(QMainWindow):
             self._save_settings()
             if self.settings.minecraft_dir() != old_dir and not self.sample_data:
                 self.library.rescan(self.settings.minecraft_dir())
+                self.notice.set_directory(self.settings.minecraft_dir())
+                self.notice.start()
             self._update_sidebar()
 
     def _restore_geometry(self) -> None:
