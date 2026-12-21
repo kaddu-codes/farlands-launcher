@@ -24,7 +24,7 @@ from farlands.minecraft.installations import Installation
 from farlands.minecraft.versions import TYPE_LABELS
 
 
-def describe(inst: Installation) -> list[tuple[str, str]]:
+def describe(inst: Installation, minecraft_dir: Path | None = None) -> list[tuple[str, str]]:
     """Facts about an installation for dialogs and the sidebar."""
     rows = [("Version", inst.version_id),
             ("Type", TYPE_LABELS.get(inst.version_type or "", "Unknown")),
@@ -46,6 +46,15 @@ def describe(inst: Installation) -> list[tuple[str, str]]:
     if inst.local is not None and inst.local.size_bytes:
         mb = inst.local.size_bytes / 1_048_576
         rows.append(("Size", f"{mb:.0f} MB (version files)" if mb >= 1 else "under 1 MB (version files)"))
+    if minecraft_dir is not None:
+        from farlands.profiles.mapping import profile_id, uses_shared_dir
+
+        if not uses_shared_dir(inst, minecraft_dir):
+            rows.append(("Profile", "Not needed: uses its own game directory"))
+        else:
+            pid = profile_id(inst)
+            exists = (minecraft_dir / ".farlands" / "profiles" / pid / "profile.json").is_file()
+            rows.append(("Profile", f".farlands/profiles/{pid}" if exists else "Created when you first play it"))
     return rows
 
 
@@ -67,7 +76,7 @@ class InstallationDialog(QDialog):
         self.name_edit = QLineEdit(record.name if record and record.name else "")
         self.name_edit.setPlaceholderText(inst.default_name)
         form.addRow("Name:", self.name_edit)
-        for label, value in describe(inst):
+        for label, value in describe(inst, shared_dir):
             text = QLabel(value)
             text.setWordWrap(True)
             form.addRow(f"{label}:", text)

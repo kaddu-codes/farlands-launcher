@@ -1,4 +1,3 @@
-import socket
 
 import pytest
 from conftest import wait_until
@@ -9,19 +8,6 @@ from farlands.services.network import NetworkError
 from farlands.ui.account import AccountState
 from farlands.ui.main_window import MainWindow
 from farlands.ui.settings_dialog import SettingsDialog
-
-
-@pytest.fixture
-def no_network(monkeypatch):
-    attempts = []
-
-    def refuse(self, *args, **kwargs):
-        attempts.append(args)
-        raise OSError("network disabled in tests")
-
-    monkeypatch.setattr(socket.socket, "connect", refuse)
-    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
-    return attempts
 
 
 @pytest.fixture

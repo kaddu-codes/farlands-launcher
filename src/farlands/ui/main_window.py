@@ -15,6 +15,7 @@ from PySide6.QtCore import QByteArray, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QPainter
 from PySide6.QtWidgets import (
     QComboBox,
+    QDialog,
     QMessageBox,
     QGridLayout,
     QHBoxLayout,
@@ -31,6 +32,9 @@ from PySide6.QtWidgets import (
 from farlands import APP_NAME, CONTACT_EMAIL, DISCLAIMER, config
 from farlands.ui import textures
 from farlands.minecraft import installations
+from farlands.profiles.mapping import ProfilePlan, profile_id, profile_meta, uses_shared_dir
+from farlands.profiles.switching import ProfileError, ProfileManager
+from farlands.services.workers import Worker, submit
 from farlands.ui.account import AccountController, AccountState
 from farlands.ui.game import GameController, GameState
 from farlands.ui.installation_dialog import InstallationDialog, describe
@@ -297,6 +301,28 @@ class MainWindow(QMainWindow):
         self.account.start()
         if not self.sample_data:
             self.library.start()
+            self.recover_profiles()
+
+    def recover_profiles(self) -> None:
+        """Finish or undo a profile switch interrupted by a crash."""
+        manager = ProfileManager(self.settings.minecraft_dir())
+        if not manager.pending():
+            return
+        worker = Worker(lambda progress: manager.recover(), "profile-recovery")
+        worker.signals.finished.connect(self._on_recovered)
+        worker.signals.failed.connect(lambda exc: self._on_recovered(None, exc))
+        submit(worker)
+
+    def _on_recovered(self, report, exc: BaseException | None = None) -> None:
+        if report is not None and report.action in ("undone", "completed"):
+            self.set_status(report.message)
+            return
+        message = report.message if report is not None else f"{type(exc).__name__}: {exc}"
+        self.set_status("Profile switching needs your attention.")
+        QMessageBox.warning(self, "Profiles", "Farlands was interrupted while switching profiles and "
+                            "could not finish safely on its own:\n\n" + message +
+                            "\n\nNo files were deleted. Profile switching is paused until this is "
+                            "resolved; installations with their own game directory still work.")
 
     # --- installations ---------------------------------------------------------------
 
@@ -455,9 +481,46 @@ class MainWindow(QMainWindow):
                 self.set_status("Your Minecraft sign-in has expired. Refreshing it; press Play again.")
                 self.account.start()
                 return
+            plan = self.profile_plan(inst)
+            if plan is False:
+                return
             self._launched_key = inst.key
             self.library.mark_played(inst)
-            self.game.launch(inst, self.settings.minecraft_dir(), self.account.profile, self.account.minecraft_token)
+            self.game.launch(inst, self.settings.minecraft_dir(), self.account.profile,
+                             self.account.minecraft_token, plan=plan)
+
+    def profile_plan(self, inst: installations.Installation) -> ProfilePlan | None | bool:
+        """The profile to switch to; None for own game directories, False if cancelled."""
+        from farlands.ui.profile_dialog import ProfileSetupDialog
+
+        mc = self.settings.minecraft_dir()
+        if not uses_shared_dir(inst, mc):
+            return None
+        manager = ProfileManager(mc)
+        pid, meta = profile_id(inst), profile_meta(inst)
+        try:
+            adopted, exists = manager.adopted, manager.exists(pid)
+            active, existing = manager.active, manager.all_profiles()
+        except ProfileError as exc:
+            QMessageBox.warning(self, "Profiles", str(exc))
+            return False
+        if adopted and exists:
+            return ProfilePlan(pid, meta)
+        live = manager.live_has_content()
+        if not adopted and not live and not existing:
+            return ProfilePlan(pid, meta, adopt=True, adopt_owner=pid, adopt_owner_meta=meta)
+        others, seen = [], {pid}
+        for other in self.library.items:
+            other_id = profile_id(other)
+            if other_id not in seen and other.local is not None and other.local.recognised \
+                    and uses_shared_dir(other, mc):
+                seen.add(other_id)
+                others.append((other_id, profile_meta(other)))
+        dialog = ProfileSetupDialog(pid, meta, first_use=not adopted, live_files=live,
+                                    existing=existing, others=others, active=active, parent=self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return False
+        return dialog.plan()
 
     def _on_installed(self, key: str) -> None:
         if key:

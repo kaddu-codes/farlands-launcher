@@ -113,7 +113,9 @@ class SettingsDialog(QDialog):
         about_col.addWidget(self.about_text)
         layout.addWidget(about)
 
-        note = QLabel("Profile options arrive with the profile system (Stage 5).")
+        note = QLabel("Each installation keeps its own mods, config, options.txt and server list "
+                      "in .minecraft/.farlands/profiles; worlds and resource packs stay shared. "
+                      "Choosing which folders are shared comes later.")
         note.setWordWrap(True)
         note.setEnabled(False)
         layout.addWidget(note)

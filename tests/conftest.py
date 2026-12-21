@@ -1,3 +1,4 @@
+import socket
 import os
 import time
 
@@ -106,3 +107,16 @@ def wait_until(predicate, timeout=5.0):
     QThreadPool.globalInstance().waitForDone(1000)
     QCoreApplication.processEvents()
     return predicate()
+
+
+@pytest.fixture
+def no_network(monkeypatch):
+    attempts = []
+
+    def refuse(self, *args, **kwargs):
+        attempts.append(args)
+        raise OSError("network disabled in tests")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
+    return attempts

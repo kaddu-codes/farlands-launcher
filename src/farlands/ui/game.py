@@ -13,6 +13,8 @@ from PySide6.QtCore import QObject, Signal
 from farlands import config
 from farlands.minecraft import installer, java, launcher
 from farlands.minecraft.installations import Installation
+from farlands.profiles.mapping import ProfilePlan
+from farlands.profiles.switching import Inheritance, ProfileError, ProfileManager
 from farlands.services.workers import Worker, submit
 from farlands.utils import paths
 
@@ -99,7 +101,8 @@ class GameController(QObject):
 
     # --- launch ------------------------------------------------------------------------
 
-    def launch(self, inst: Installation, minecraft_dir: Path, profile, token) -> None:
+    def launch(self, inst: Installation, minecraft_dir: Path, profile, token,
+               plan: ProfilePlan | None = None) -> None:
         if self.state is not GameState.IDLE:
             return
         self._set(GameState.STARTING)
@@ -122,8 +125,22 @@ class GameController(QObject):
             command = launcher.build_command(spec)
             if problems := launcher.check_ready(spec, command):
                 raise launcher.LaunchError("Cannot start: " + problems[0])
-            return launcher.run(spec, command, paths.game_data_dir(minecraft_dir) / "logs",
-                                on_started=lambda pid: worker.signals.progress.emit(f"\x01{pid}"))
+            manager = ProfileManager(minecraft_dir)
+            if plan is not None:
+                manager.check_not_running()
+            else:
+                _refuse_if_running(game_dir)
+            if plan is not None:
+                _prepare_profile(manager, plan, progress)
+            result = launcher.run(spec, command, paths.game_data_dir(minecraft_dir) / "logs",
+                                  on_started=lambda pid: worker.signals.progress.emit(f"\x01{pid}"))
+            if plan is not None:
+                try:
+                    manager.save_active()  # options/servers changed in-game
+                except (ProfileError, OSError) as exc:
+                    log.error("Saving profile %s failed: %s", plan.profile_id, exc)
+                    progress(f"Your files are still in .minecraft, but saving the profile failed: {exc}")
+            return result
 
         worker = Worker(job, "game")
         worker.signals.progress.connect(self._launch_progress)
@@ -151,8 +168,32 @@ class GameController(QObject):
 
     def _launch_failed(self, exc: BaseException) -> None:
         self._set(GameState.IDLE)
-        if isinstance(exc, (java.JavaError, launcher.LaunchError, installer.InstallError)):
+        if isinstance(exc, (java.JavaError, launcher.LaunchError, installer.InstallError, ProfileError)):
             self.message.emit(str(exc))
         else:
             log.error("Launch failed", exc_info=exc)
             self.message.emit(f"Could not start Minecraft: {type(exc).__name__}: {exc}")
+
+
+def _refuse_if_running(game_dir: Path) -> None:
+    from farlands.profiles.processes import minecraft_processes
+
+    if procs := minecraft_processes(game_dir):
+        raise launcher.LaunchError(f"Minecraft is already running in {paths.display(game_dir)} "
+                                   f"(process {procs[0].pid}). Close it first.")
+
+
+def _prepare_profile(manager: ProfileManager, plan: ProfilePlan, progress) -> None:
+    """Recover if needed, adopt on first use, create the profile, switch to it."""
+    if manager.pending():
+        report = manager.recover()
+        if report.action == "needs-attention":
+            raise ProfileError(report.message)
+    if plan.adopt and not manager.adopted:
+        progress("Backing up your current mods and settings…")
+        manager.adopt(plan.adopt_owner, plan.adopt_owner_meta)
+    if not manager.exists(plan.profile_id):
+        manager.create(plan.profile_id, plan.meta, plan.inheritance or Inheritance(source=None))
+    if manager.active != plan.profile_id:
+        progress(f"Switching to the {plan.meta.get('name', plan.profile_id)} profile…")
+        manager.activate(plan.profile_id)

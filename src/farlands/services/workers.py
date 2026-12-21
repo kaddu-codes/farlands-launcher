@@ -41,11 +41,17 @@ class Worker(QRunnable):
             result = self.fn(self.signals.progress.emit)
         except BaseException as exc:  # report everything; the GUI decides
             log.debug("Background task %s failed", self.name, exc_info=True)
-            self.signals.failed.emit(exc)
+            self._emit(self.signals.failed, exc)
         else:
-            self.signals.finished.emit(result)
+            self._emit(self.signals.finished, result)
         finally:
             _running.discard(self)
+
+    def _emit(self, signal, value: Any) -> None:
+        try:
+            signal.emit(value)
+        except RuntimeError:  # the receiving window was closed meanwhile: nobody to tell
+            log.debug("Background task %s finished after its receiver was deleted", self.name)
 
 
 def submit(worker: Worker, pool: QThreadPool | None = None) -> Worker:
