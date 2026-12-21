@@ -8,17 +8,17 @@
 <style>
   :root { --green: #4f8a2b; --green-dark: #1f3a10; --link: #a9b8ff; --text: #e2e2e2; --muted: #a8a8a8; --gold: #e0c060; }
   * { box-sizing: border-box; }
-  html { background: #1b1b1b; }
+  html { background: #111; }
   body {
     margin: 0; color: var(--text); line-height: 1.55;
     font: 16px/1.55 "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
-    background: linear-gradient(rgba(0,0,0,.43), rgba(0,0,0,.43)), url("assets/stone.png");
+    background: linear-gradient(rgba(0,0,0,.70), rgba(0,0,0,.70)), url("assets/stone.png");
     background-size: auto, 48px 48px; image-rendering: pixelated;
   }
   img { image-rendering: auto; }
   a { color: var(--link); }
   .bar {
-    background: linear-gradient(rgba(0,0,0,.16), rgba(0,0,0,.16)), url("assets/dirt.png");
+    background: linear-gradient(rgba(0,0,0,.30), rgba(0,0,0,.30)), url("assets/dirt.png");
     background-size: auto, 48px 48px; image-rendering: pixelated;
     border-bottom: 2px solid #000;
   }
@@ -32,7 +32,7 @@
     background: #141414; border-bottom: 1px solid #000; color: var(--gold);
     font-weight: bold; font-size: 14px; text-align: center; padding: 6px 12px; letter-spacing: .02em;
   }
-  main { padding: 40px 20px 40px; }
+  main.wrap { padding-top: 36px; padding-bottom: 40px; }
   h1, h2 { color: #fff; line-height: 1.2; }
   h1 { font-size: 34px; margin: 0 0 8px; }
   h2 { font-size: 24px; margin: 38px 0 10px; color: var(--link); text-decoration: underline; }
@@ -96,7 +96,9 @@
     <li>Lists every official version from Mojang's version manifest, including Alpha, Beta and snapshots.</li>
     <li>Finds existing vanilla, Fabric, Quilt, Forge and NeoForge installations in <code>.minecraft</code> without modifying them.</li>
     <li>Downloads game files only from Mojang's own servers. Farlands never bundles or mirrors game files.</li>
-    <li>Planned: per-installation mods, config, options and server lists, switched safely; automatic Java selection; skin upload; changelogs.</li>
+    <li>Keeps separate mods, config, options and server lists for each installation in one shared <code>.minecraft</code>, switched crash-safely.</li>
+    <li>Chooses the right Java automatically, using Mojang's own Java runtimes where needed.</li>
+    <li>Shows Mojang's official release notes for the selected version, and offers simple skin upload.</li>
   </ul>
 
   <h2 id="status">Status</h2>
