@@ -163,7 +163,7 @@ def test_disclaimer_everywhere(window, capsys):
         assert DISCLAIMER in (root / f).read_text(), f
 
 
-# --- Stage 3: installations in the main window ------------------------------------
+# --- Installations in the main window ----------------------------------------------
 
 import fake_minecraft  # noqa: E402
 
@@ -261,7 +261,7 @@ def test_contact_and_responsibility_shown(window):
     assert CONTACT_EMAIL in about and "responsible" in about and DISCLAIMER in about
 
 
-# --- Stage 4: Play / Install button ---------------------------------------------------
+# --- Play / Install button ----------------------------------------------------------
 
 
 def test_play_button_states(mc_window, monkeypatch):

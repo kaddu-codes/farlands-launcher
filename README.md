@@ -11,21 +11,23 @@ Open it, pick an installation, press Play. It covers every official version, fro
 and Beta to the latest snapshot. All versions share one `.minecraft` directory, while
 each installation keeps its own mods, config, `options.txt` and server list.
 
-> **Status: early development (Stage 1 — research).** The launcher does not run yet.
+> **Status: early development, not released yet.** Starting the game needs Mojang's
+> approval of this launcher's application ID, which is pending. Until then, sign-in stops
+> after Microsoft and Xbox Live, and Play stays disabled.
 
-## Planned features
+## Features
 
 - The main window appears instantly. There are no splash or loading screens.
 - Genuine Microsoft account sign-in. Tokens are kept in the system keyring.
-- Official Mojang versions: releases, snapshots, Beta, Alpha.
+- Official Mojang versions: releases, snapshots, Beta, Alpha. Install, verify and repair.
 - Discovers existing vanilla, Fabric, Forge and NeoForge installations without modifying them.
 - Automatic Java selection, using Mojang's runtimes where needed.
 - Per-installation profiles stored in `.minecraft/.farlands/profiles/`. Switching between
-  them is crash-safe.
-- Simple skin upload, and a compact changelog from official release notes.
+  them is crash-safe, and profiles can be backed up.
+- Official release notes on the notice board, simple skin upload, and a log viewer.
 - Works offline where Microsoft and Minecraft authentication allow it.
 
-## Requirements (planned)
+## Requirements
 
 - Linux. Fedora KDE is the primary target.
 - Python 3.10 or newer. Development uses 3.15.
@@ -39,7 +41,7 @@ each installation keeps its own mods, config, `options.txt` and server list.
 python -m venv .venv
 .venv/bin/pip install -e .[dev]
 .venv/bin/pytest
-.venv/bin/farlands --version   # the window does not exist yet (Stage 2)
+.venv/bin/farlands             # or: python main.py
 ```
 
 ## Contact

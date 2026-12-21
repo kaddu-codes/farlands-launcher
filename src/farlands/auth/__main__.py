@@ -1,4 +1,4 @@
-"""Authentication proof of concept (Stage 1). Prints progress, never tokens.
+"""Command-line sign-in check. Prints progress, never tokens.
 
     python -m farlands.auth login     # browser sign-in
     python -m farlands.auth refresh   # sign in again from the keyring
