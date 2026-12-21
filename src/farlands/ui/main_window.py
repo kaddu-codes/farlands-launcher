@@ -1,32 +1,47 @@
-"""The main window. It IS the application: shown first, populated from cache."""
+"""The main window. It IS the application: shown first, populated from cache.
+
+Layout follows the classic launcher: a news area (here: the notice board plus an
+installation sidebar) over a textured bottom bar with the logo, the installation and
+account fields, and the Settings / Play buttons.
+"""
 
 from __future__ import annotations
 
+import html
 import logging
 import os
 
 from PySide6.QtCore import QByteArray, Qt, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QColor, QDesktopServices, QPainter
 from PySide6.QtWidgets import (
     QComboBox,
-    QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QMainWindow,
     QProgressBar,
     QPushButton,
+    QSizePolicy,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
 
 from farlands import APP_NAME, config
+from farlands.ui import textures
 from farlands.ui.account import AccountController, AccountState
 from farlands.ui.settings_dialog import SettingsDialog
-from farlands.ui.style import STYLESHEET
+from farlands.ui.style import LINK, STYLESHEET
 from farlands.ui.wordmark import Wordmark
 
 log = logging.getLogger(__name__)
+
+REPO_URL = "https://github.com/kaddu-codes/farlands-launcher"
+LINKS = [
+    ("Minecraft Help Center", "https://help.minecraft.net/"),
+    ("Farlands on GitHub", REPO_URL),
+    ("Report a problem", f"{REPO_URL}/issues"),
+]
 
 SAMPLE_ENV = "FARLANDS_SAMPLE_DATA"
 SAMPLE_INSTALLATIONS = [  # temporary layout data, only with FARLANDS_SAMPLE_DATA=1
@@ -37,16 +52,36 @@ SAMPLE_INSTALLATIONS = [  # temporary layout data, only with FARLANDS_SAMPLE_DAT
     "SAMPLE · Alpha 1.2.6",
 ]
 SAMPLE_NOTICE = (
+    "<h1>SAMPLE · Minecraft 26.4.1</h1>"
     "<p><b>SAMPLE TEXT, not a real changelog.</b></p>"
-    "<p>Official release notes for the selected version will appear here from "
-    "Stage 6. For versions before 1.13 the board will say that no official notes "
-    "exist.</p>"
+    "<p>* Official release notes for the selected version will appear here<br>"
+    "* Versions before 1.13 will say that no official notes exist</p>"
 )
 EMPTY_NOTICE = (
-    "<p>The notice board will show the official release notes for the selected "
-    "version.</p><p style='color:#6b6457'>Changelogs arrive in a later stage of "
-    "development.</p>"
+    "<h1>Notice board</h1>"
+    "<p>The official release notes for the selected version will appear here.</p>"
+    "<p style='color:#9a9a9a'>Changelogs arrive in a later stage of development.</p>"
 )
+
+
+class TexturedPanel(QWidget):
+    """Tiles one of Farlands' textures, optionally darkened for readable text."""
+
+    def __init__(self, texture: str, darken: int = 0, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._tile = textures.tile(texture)
+        self._darken = darken  # 0–255 alpha of a black overlay
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
+
+    def paintEvent(self, _event) -> None:  # noqa: N802
+        p = QPainter(self)
+        if self._tile.isNull():
+            p.fillRect(self.rect(), QColor("#2b2b2b"))
+        else:
+            p.drawTiledPixmap(self.rect(), self._tile)
+        if self._darken:
+            p.fillRect(self.rect(), QColor(0, 0, 0, self._darken))
+        p.end()
 
 
 class MainWindow(QMainWindow):
@@ -56,15 +91,14 @@ class MainWindow(QMainWindow):
         self.sample_data = os.environ.get(SAMPLE_ENV) == "1"
         self.setWindowTitle(APP_NAME)
         self.setStyleSheet(STYLESHEET)
-        self.setMinimumSize(720, 440)
-        self.resize(854, 520)
+        self.setMinimumSize(760, 460)
+        self.resize(854, 540)
 
         root = QWidget(objectName="root")
         layout = QVBoxLayout(root)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(self._build_header())
-        layout.addWidget(self._build_notice_board(), 1)
+        layout.addWidget(self._build_news_area(), 1)
         layout.addWidget(self._build_bottom_bar())
         layout.addWidget(self._build_status_strip())
         self.setCentralWidget(root)
@@ -82,42 +116,73 @@ class MainWindow(QMainWindow):
 
     # --- construction --------------------------------------------------------------
 
-    def _build_header(self) -> QWidget:
-        header = QWidget(objectName="header")
-        row = QHBoxLayout(header)
-        row.setContentsMargins(14, 10, 10, 10)
-        row.addWidget(Wordmark(pixel=4), 0, Qt.AlignmentFlag.AlignVCenter)
-        subtitle = QLabel("Minecraft Java Launcher", objectName="subtitle")
-        row.addSpacing(10)
-        row.addWidget(subtitle, 0, Qt.AlignmentFlag.AlignBottom)
-        row.addStretch(1)
-        self.settings_button = QPushButton("Settings")
-        self.settings_button.clicked.connect(self.open_settings)
-        row.addWidget(self.settings_button, 0, Qt.AlignmentFlag.AlignVCenter)
-        return header
+    def _build_news_area(self) -> QWidget:
+        area = TexturedPanel("stone", darken=110)
+        row = QHBoxLayout(area)
+        row.setContentsMargins(22, 14, 22, 14)
+        row.setSpacing(24)
 
-    def _build_notice_board(self) -> QWidget:
-        board = QFrame(objectName="noticeBoard")
-        col = QVBoxLayout(board)
-        col.setContentsMargins(0, 0, 0, 0)
-        col.setSpacing(0)
-        self.notice_title = QLabel("Notice board", objectName="noticeTitle")
         self.notice_text = QTextBrowser(objectName="noticeText")
         self.notice_text.setOpenLinks(False)
+        self.notice_text.viewport().setAutoFillBackground(False)
+        self.notice_text.document().setDefaultStyleSheet(
+            f"h1 {{ color: {LINK}; font-size: 20pt; text-decoration: underline; }}"
+            f"a {{ color: {LINK}; }}"
+        )
         self.notice_text.setHtml(SAMPLE_NOTICE if self.sample_data else EMPTY_NOTICE)
-        col.addWidget(self.notice_title)
-        col.addWidget(self.notice_text, 1)
-        return board
+        row.addWidget(self.notice_text, 3)
+
+        self.sidebar = QLabel(objectName="sidebar")
+        self.sidebar.setTextFormat(Qt.TextFormat.RichText)
+        self.sidebar.setOpenExternalLinks(True)
+        self.sidebar.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.sidebar.setWordWrap(True)
+        self.sidebar.setMinimumWidth(220)
+        self.sidebar.setMaximumWidth(280)
+        self._update_sidebar()
+        row.addWidget(self.sidebar, 1)
+        return area
+
+    def _update_sidebar(self) -> None:
+        head = "font-size:15pt; font-weight:bold; color:#ffffff"
+        if self.sample_data:
+            install = "SAMPLE · Release 26.4.1<br>SAMPLE · Vanilla<br>SAMPLE · never played"
+        else:
+            install = "<span style='color:#9a9a9a'>No installation selected.</span>"
+        game_dir = html.escape(str(self.settings.minecraft_dir()))
+        links = "<br>".join(
+            f"<a style='color:{LINK}' href='{url}'>{html.escape(text)}</a>" for text, url in LINKS
+        )
+        self.sidebar.setText(
+            f"<p style='{head}'>Installation:</p><p>{install}</p>"
+            f"<p style='{head}'>Game directory:</p><p>{game_dir}</p>"
+            f"<p style='{head}'>Links:</p><p>{links}</p>"
+        )
 
     def _build_bottom_bar(self) -> QWidget:
-        bar = QWidget(objectName="bottomBar")
+        bar = TexturedPanel("dirt", darken=40)
+        bar.setObjectName("bottomBar")
         row = QHBoxLayout(bar)
-        row.setContentsMargins(14, 10, 14, 10)
-        row.setSpacing(12)
+        row.setContentsMargins(22, 12, 22, 12)
+        row.setSpacing(16)
 
-        left = QVBoxLayout()
-        left.setSpacing(2)
-        left.addWidget(QLabel("Installation", objectName="fieldLabel"))
+        logo = textures.logo(64, self.devicePixelRatioF())
+        if logo.isNull():
+            row.addWidget(Wordmark(pixel=5), 0, Qt.AlignmentFlag.AlignVCenter)
+        else:
+            label = QLabel()
+            label.setPixmap(logo)
+            label.setAccessibleName(APP_NAME)
+            label.setToolTip(APP_NAME)
+            row.addWidget(label, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addStretch(1)
+
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(10)
+        grid.setVerticalSpacing(6)
+        right = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+
+        grid.addWidget(QLabel("Installation:", objectName="fieldLabel"), 0, 0, right)
         self.version_combo = QComboBox()
         if self.sample_data:
             self.version_combo.addItems(SAMPLE_INSTALLATIONS)
@@ -126,36 +191,38 @@ class MainWindow(QMainWindow):
             self.version_combo.setPlaceholderText("No installations loaded")
             self.version_combo.setEnabled(False)
             self.version_combo.setToolTip("The version list arrives in Stage 3.")
-        left.addWidget(self.version_combo)
-        row.addLayout(left)
+        grid.addWidget(self.version_combo, 0, 1)
 
-        row.addStretch(1)
-        self.play_button = QPushButton("Play", objectName="playButton")
-        self.play_button.setEnabled(False)
-        self.play_button.setToolTip("Launching arrives in Stage 4.")
-        row.addWidget(self.play_button, 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addStretch(1)
-
-        right = QVBoxLayout()
-        right.setSpacing(2)
+        grid.addWidget(QLabel("Account:", objectName="fieldLabel"), 1, 0, right)
         self.account_name = QLabel(objectName="accountName")
+        grid.addWidget(self.account_name, 1, 1)
+
         self.account_detail = QLabel(objectName="accountDetail")
         self.account_detail.setWordWrap(True)
-        self.account_detail.setMaximumWidth(260)
-        buttons = QHBoxLayout()
-        buttons.setSpacing(6)
+        self.account_detail.setMaximumWidth(250)
+        self.account_detail.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        account_row = QHBoxLayout()
+        account_row.setSpacing(6)
         self.sign_in_button = QPushButton("Sign in")
         self.sign_in_button.clicked.connect(self._on_sign_in_clicked)
         self.skin_button = QPushButton("Skin")
         self.skin_button.setEnabled(False)
         self.skin_button.setToolTip("Skin management arrives in a later stage.")
-        buttons.addWidget(self.sign_in_button)
-        buttons.addWidget(self.skin_button)
-        buttons.addStretch(1)
-        right.addWidget(self.account_name)
-        right.addWidget(self.account_detail)
-        right.addLayout(buttons)
-        row.addLayout(right)
+        account_row.addWidget(self.account_detail, 1)
+        account_row.addWidget(self.sign_in_button)
+        account_row.addWidget(self.skin_button)
+        grid.addLayout(account_row, 2, 0, 1, 2)
+
+        self.settings_button = QPushButton("Settings")
+        self.settings_button.clicked.connect(self.open_settings)
+        self.play_button = QPushButton("Play", objectName="playButton")
+        self.play_button.setEnabled(False)
+        self.play_button.setToolTip("Launching arrives in Stage 4.")
+        for button in (self.settings_button, self.play_button):
+            button.setFixedWidth(150)
+        grid.addWidget(self.settings_button, 0, 2)
+        grid.addWidget(self.play_button, 1, 2, 2, 1, Qt.AlignmentFlag.AlignTop)
+        row.addLayout(grid)
         return bar
 
     def _build_status_strip(self) -> QWidget:
@@ -212,6 +279,7 @@ class MainWindow(QMainWindow):
         if dialog.exec():
             dialog.apply()
             self._save_settings()
+            self._update_sidebar()
 
     def _restore_geometry(self) -> None:
         if self.settings.remember_window and self.settings.window_geometry:

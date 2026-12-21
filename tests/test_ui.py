@@ -141,3 +141,21 @@ def test_settings_dialog_apply(qapp):
     d.apply()
     assert s.game_dir is None and s.remember_window is False
     assert "(default)" in d.game_dir_edit.text()
+
+
+def test_artwork_loads_and_is_licensed(qapp):
+    from farlands.ui import textures
+
+    for name in ("dirt", "stone"):
+        tile = textures.tile(name)
+        assert not tile.isNull() and tile.width() == 48  # 16 px × 3, sharp pixels
+    logo = textures.logo(64, 2.0)
+    assert not logo.isNull() and logo.height() == 128 and logo.devicePixelRatio() == 2.0
+    licence = (textures.RESOURCES / "LICENSE-assets").read_text()
+    assert "CC BY 4.0" in licence and "fl_launcher.png" in licence
+
+
+def test_sidebar_shows_game_dir_and_links(window):
+    text = window.sidebar.text()
+    assert ".minecraft" in text and "github.com/kaddu-codes/farlands-launcher" in text
+    assert "SAMPLE" not in text

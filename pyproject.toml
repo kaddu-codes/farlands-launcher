@@ -27,6 +27,9 @@ farlands = "farlands.__main__:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+farlands = ["resources/LICENSE-assets", "resources/textures/*.png"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"

@@ -43,6 +43,10 @@ python -m venv .venv
 Farlands Launcher is free software, licensed under the
 [GNU General Public License v3.0 or later](LICENSE).
 
+The artwork in `src/farlands/resources/` (textures and the logo) is original work by
+Kaddu, licensed under [CC BY 4.0](src/farlands/resources/LICENSE-assets). It is not a
+Mojang asset.
+
 The Azure client ID in `src/farlands/auth/microsoft.py` belongs to this project. Forks and
 other launchers must register their own.
 

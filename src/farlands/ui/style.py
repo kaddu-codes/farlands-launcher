@@ -1,63 +1,54 @@
-"""Classic, flat, hard-edged styling. No gradients, no big radii."""
+"""Classic launcher styling: textured panels, flat hard-edged controls, no gradients."""
 
 GREEN = "#4f8a2b"
 GREEN_LIGHT = "#6fae3d"
 GREEN_DARK = "#1f3a10"
+LINK = "#a9b8ff"
 
 STYLESHEET = f"""
-QWidget#root {{ background: #2e2e2e; }}
+QWidget#root {{ background: #1b1b1b; }}
 
-QWidget#header {{ background: #1e1e1e; border-bottom: 2px solid #111; }}
-QLabel#subtitle {{ color: #a0a0a0; font-weight: bold; }}
-
-QFrame#noticeBoard {{
-    background: #ece6d6; border: 2px solid #111; margin: 10px;
-}}
-QLabel#noticeTitle {{
-    background: #d8d0bb; color: #2a2a2a; font-weight: bold;
-    padding: 4px 8px; border-bottom: 1px solid #b4ab93;
-}}
 QTextBrowser#noticeText {{
-    background: #ece6d6; color: #2a2a2a; border: none; padding: 6px;
+    background: transparent; color: #dedede; border: none; font-size: 11pt;
 }}
+QLabel#sidebar {{ color: #dedede; font-size: 10pt; }}
 
-QWidget#bottomBar {{ background: #3a3a3a; border-top: 2px solid #111; }}
-QWidget#bottomBar QLabel {{ color: #dcdcdc; }}
-QLabel#fieldLabel {{ color: #a0a0a0; font-size: 9pt; }}
+QWidget#bottomBar QLabel {{ color: #eeeeee; }}
+QLabel#fieldLabel {{ color: #eeeeee; }}
 QLabel#accountName {{ color: #ffffff; font-weight: bold; }}
-QLabel#accountDetail {{ color: #a0a0a0; font-size: 9pt; }}
+QLabel#accountDetail {{ color: #d6cbbd; font-size: 9pt; }}
 
 QPushButton {{
-    background: #5a5a5a; color: #f0f0f0; padding: 4px 12px;
-    border: 2px solid #111; border-top-color: #7a7a7a; border-left-color: #7a7a7a;
+    background: #e8e8e8; color: #111111; padding: 4px 14px;
+    border: 2px solid #111; border-top-color: #ffffff; border-left-color: #ffffff;
     border-radius: 0;
 }}
-QPushButton:hover {{ background: #676767; }}
-QPushButton:pressed {{ border-top-color: #111; border-left-color: #111; }}
-QPushButton:disabled {{ color: #8a8a8a; background: #4a4a4a; border-top-color: #5a5a5a; border-left-color: #5a5a5a; }}
+QPushButton:hover {{ background: #f4f4f4; }}
+QPushButton:pressed {{ background: #d0d0d0; border-top-color: #111; border-left-color: #111; }}
+QPushButton:disabled {{ color: #8a8a8a; background: #bdbdbd; border-top-color: #d6d6d6; border-left-color: #d6d6d6; }}
 
 QPushButton#playButton {{
-    background: {GREEN}; color: #ffffff; font-size: 15pt; font-weight: bold;
-    padding: 8px 40px; border: 2px solid {GREEN_DARK};
+    background: {GREEN}; color: #ffffff; font-size: 14pt; font-weight: bold;
+    padding: 6px 14px; border: 2px solid {GREEN_DARK};
     border-top-color: {GREEN_LIGHT}; border-left-color: {GREEN_LIGHT};
 }}
 QPushButton#playButton:hover {{ background: #5a9a32; }}
 QPushButton#playButton:pressed {{ border-top-color: {GREEN_DARK}; border-left-color: {GREEN_DARK}; }}
 QPushButton#playButton:disabled {{
-    background: #46533c; color: #9aa58f; border-color: #2b3324;
+    background: #55624a; color: #a7b09c; border-color: #2b3324;
 }}
 
 QComboBox {{
-    background: #232323; color: #f0f0f0; border: 2px solid #111;
-    padding: 3px 6px; border-radius: 0; min-width: 220px;
+    background: #ffffff; color: #111111; border: 2px solid #111;
+    padding: 3px 6px; border-radius: 0; min-width: 230px;
 }}
-QComboBox:disabled {{ color: #8a8a8a; }}
-QComboBox QAbstractItemView {{ background: #232323; color: #f0f0f0; selection-background-color: {GREEN}; }}
+QComboBox:disabled {{ color: #777777; background: #dddddd; }}
+QComboBox QAbstractItemView {{ background: #ffffff; color: #111; selection-background-color: {GREEN}; selection-color: #fff; }}
 
-QWidget#statusStrip {{ background: #1e1e1e; border-top: 1px solid #111; }}
+QWidget#statusStrip {{ background: #141414; border-top: 1px solid #000; }}
 QWidget#statusStrip QLabel {{ color: #b8b8b8; font-size: 9pt; }}
 QProgressBar {{
-    background: #2e2e2e; border: 1px solid #111; border-radius: 0; max-height: 10px;
+    background: #2e2e2e; border: 1px solid #000; border-radius: 0; max-height: 10px;
 }}
 QProgressBar::chunk {{ background: {GREEN}; }}
 
