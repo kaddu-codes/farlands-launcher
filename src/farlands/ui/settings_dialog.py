@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from farlands import config
+from farlands import APP_NAME, AUTHOR, CONTACT_EMAIL, DISCLAIMER, __version__, config
 from farlands.utils import paths
 
 
@@ -50,6 +50,20 @@ class SettingsDialog(QDialog):
         self.remember_window.setChecked(settings.remember_window)
         col.addWidget(self.remember_window)
         layout.addWidget(appearance)
+
+        about = QGroupBox("About")
+        about_col = QVBoxLayout(about)
+        self.about_text = QLabel(
+            f"<b>{APP_NAME}</b> {__version__}<br>"
+            f"Made and published by {AUTHOR}, who is responsible for it.<br>"
+            f"Contact: <a href='mailto:{CONTACT_EMAIL}'>{CONTACT_EMAIL}</a><br>"
+            "Code: GPL-3.0-or-later · Artwork: CC BY 4.0<br><br>"
+            f"<b>{DISCLAIMER}</b>"
+        )
+        self.about_text.setWordWrap(True)
+        self.about_text.setOpenExternalLinks(True)
+        about_col.addWidget(self.about_text)
+        layout.addWidget(about)
 
         note = QLabel("Java, game window and profile options arrive with the stages that use them.")
         note.setWordWrap(True)

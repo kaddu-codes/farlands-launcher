@@ -262,3 +262,11 @@ def test_version_browser_filters(mc_window):
     b.list.setCurrentRow(0)
     b.accept()
     assert b.selected_version
+
+
+def test_contact_and_responsibility_shown(window):
+    from farlands import CONTACT_EMAIL, DISCLAIMER
+
+    assert f"mailto:{CONTACT_EMAIL}" in window.sidebar.text()
+    about = SettingsDialog(config.Settings()).about_text.text()
+    assert CONTACT_EMAIL in about and "responsible" in about and DISCLAIMER in about

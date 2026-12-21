@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from farlands import APP_NAME, DISCLAIMER, config
+from farlands import APP_NAME, CONTACT_EMAIL, DISCLAIMER, config
 from farlands.ui import textures
 from farlands.minecraft import installations
 from farlands.ui.account import AccountController, AccountState
@@ -45,6 +45,7 @@ LINKS = [
     ("Minecraft Help Center", "https://help.minecraft.net/"),
     ("Farlands on GitHub", REPO_URL),
     ("Report a problem", f"{REPO_URL}/issues"),
+    ("Contact", f"mailto:{CONTACT_EMAIL}"),
 ]
 
 BROWSE = "__browse__"

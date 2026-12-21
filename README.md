@@ -3,7 +3,8 @@
 **Every version. One launcher.**
 
 > **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
-> Farlands Launcher is an independent project by Kaddu, who is responsible for it.
+> Farlands Launcher is an independent project by Kaddu, who owns it and is responsible for it.
+> Contact: [contactfarlandslauncher@proton.me](mailto:contactfarlandslauncher@proton.me)
 
 FARLANDS is a small, native Minecraft Java Edition launcher for Linux (Fedora KDE first).
 Open it, pick an installation, press Play. It covers every official version, from Alpha
@@ -40,6 +41,14 @@ python -m venv .venv
 .venv/bin/pytest
 .venv/bin/farlands --version   # the window does not exist yet (Stage 2)
 ```
+
+## Contact
+
+Farlands Launcher is made and published by Kaddu, who is responsible for it. Mojang and
+Microsoft are not.
+
+- Email: [contactfarlandslauncher@proton.me](mailto:contactfarlandslauncher@proton.me)
+- Bug reports: [GitHub Issues](https://github.com/kaddu-codes/farlands-launcher/issues)
 
 ## Licence
 

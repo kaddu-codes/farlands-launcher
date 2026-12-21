@@ -9,6 +9,10 @@ APP_ID = "io.farlands.Launcher"
 
 __version__ = "0.1.0.dev0"
 
+# Who is responsible, and how to reach them (Minecraft Usage Guidelines).
+AUTHOR = "Kaddu"
+CONTACT_EMAIL = "contactfarlandslauncher@proton.me"
+
 # Required by the Minecraft Usage Guidelines on the product and all related materials.
 DISCLAIMER = (
     "NOT AN OFFICIAL MINECRAFT PRODUCT. "
