@@ -12,7 +12,7 @@ import logging
 import os
 
 from PySide6.QtCore import QByteArray, QRect, QSize, Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QPainter, QPixmap
+from PySide6.QtGui import QDesktopServices, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -145,6 +145,8 @@ class MainWindow(QMainWindow):
         self.settings = settings
         self.sample_data = os.environ.get(SAMPLE_ENV) == "1"
         self.setWindowTitle(APP_NAME)
+        # Sent with the window: the desktop may not know our menu entry (yet).
+        self.setWindowIcon(QIcon(str(textures.TEXTURES / "icon.png")))
         self.setStyleSheet(STYLESHEET)
         self.setMinimumSize(760, 460)
         self.resize(960, 600)

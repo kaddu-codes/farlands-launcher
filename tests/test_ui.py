@@ -430,3 +430,9 @@ def test_bottom_bar_is_shaded_like_the_old_launcher(qapp):
     assert brightness(2, 4) > brightness(4, 20) + 15  # the lit edge
     assert brightness(h - 20, h) < brightness(4, 20) * 0.8  # darker towards the bottom
     w.close()
+
+
+def test_window_brings_its_own_icon(qapp):
+    w = MainWindow(config.Settings())
+    assert not w.windowIcon().pixmap(64, 64).isNull()
+    w.close()
