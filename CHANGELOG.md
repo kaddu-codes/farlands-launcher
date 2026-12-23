@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.1.0
+## 1.0.0
 
 The first release of Farlands Launcher. It is made for Linux and has been played with
-on Fedora 45 with KDE. It is an early version, so expect rough edges.
+on Fedora 45 with KDE. It is new, so you may still find rough edges.
 
 **What it does**
 
@@ -37,11 +37,11 @@ on Fedora 45 with KDE. It is an early version, so expect rough edges.
 
 | System | File |
 | --- | --- |
-| Fedora 45 | `farlands-launcher-0.1.0-1.fc45.noarch.rpm` |
-| Debian 13 | `farlands-launcher_0.1.0-1_all.deb` |
-| Arch Linux | `farlands-launcher-0.1.0-1-any.pkg.tar.zst` |
-| Other Linux (64-bit) | `Farlands_Launcher-0.1.0-x86_64.AppImage` |
-| Windows 10 and 11 (64-bit) | `Farlands_Launcher-0.1.0-Windows-Setup.exe`, or the portable zip |
+| Fedora 45 | `farlands-launcher-1.0.0-1.fc45.noarch.rpm` |
+| Debian 13 | `farlands-launcher_1.0.0-1_all.deb` |
+| Arch Linux | `farlands-launcher-1.0.0-1-any.pkg.tar.zst` |
+| Other Linux (64-bit) | `Farlands_Launcher-1.0.0-x86_64.AppImage` |
+| Windows 10 and 11 (64-bit) | `Farlands_Launcher-1.0.0-Windows-Setup.exe`, or the portable zip |
 
 The [README](https://github.com/kaddu-codes/farlands-launcher#install) has the install commands.
 

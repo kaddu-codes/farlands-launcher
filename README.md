@@ -15,7 +15,7 @@ experimental version for Windows.
 
 Website: <https://kaddu-codes.github.io/farlands-launcher/>
 
-> **Status: 0.1.0 is the first release.** It is an early version, so expect rough edges.
+> **Status: 1.0.0 is the first release.** It is new, so you may still find rough edges.
 > [Download it here](https://github.com/kaddu-codes/farlands-launcher/releases/latest).
 
 ## Why I made it

@@ -1,4 +1,4 @@
-# Tests every push and builds all packages. Pushing a tag like v0.1.0 also publishes them.
+# Tests every push and builds all packages. Pushing a tag like v1.0.0 also publishes them.
 name: Build
 on:
   push:

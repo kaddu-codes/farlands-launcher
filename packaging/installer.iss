@@ -1,5 +1,5 @@
 ; Inno Setup: installs for the current user, so it needs no administrator rights.
-; iscc /DAppVersion=0.1.0 packaging\installer.iss
+; iscc /DAppVersion=1.0.0 packaging\installer.iss
 [Setup]
 AppId={{6B0F3C1E-7C55-4B0E-9C53-FA41A5D50F1A}
 AppName=Farlands Launcher

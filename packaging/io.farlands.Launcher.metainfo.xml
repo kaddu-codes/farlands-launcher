@@ -20,7 +20,7 @@
   <url type="bugtracker">https://github.com/kaddu-codes/farlands-launcher/issues</url>
   <url type="vcs-browser">https://github.com/kaddu-codes/farlands-launcher</url>
   <releases>
-    <release version="0.1.0" date="2026-12-23"/>
+    <release version="1.0.0" date="2026-12-23"/>
   </releases>
   <content_rating type="oars-1.1"/>
 </component>
