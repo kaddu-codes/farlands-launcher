@@ -77,3 +77,46 @@ def test_downloads_are_tried_again_when_a_server_does_not_answer(monkeypatch):
     install_worker._patch_requests(waits=(0, 0))
     with pytest.raises(requests.ConnectionError):  # but not forever
         requests.Session().get("https://example.invalid/")
+
+
+def test_a_library_listed_twice_is_not_downloaded_into_the_same_file_at_once(tmp_path):
+    import threading
+    import time
+    import types
+    from concurrent.futures import ThreadPoolExecutor
+
+    from minecraft_launcher_lib.exceptions import InvalidChecksum
+
+    from farlands.minecraft import install_worker
+
+    busy, clashes, calls = set(), [], []
+    other_file = threading.Event()
+
+    def download_file(url, path, callback=None):
+        if path in busy:
+            clashes.append(path)
+        busy.add(path)
+        calls.append(path)
+        if path == "a":
+            assert other_file.wait(5)  # different files still download side by side
+        else:
+            other_file.set()
+        time.sleep(0.02)
+        busy.discard(path)
+        if calls.count(path) == 1:
+            raise InvalidChecksum(url, path, "expected", "found")  # damaged the first time
+        return True
+
+    module = types.SimpleNamespace(download_file=download_file)
+    install_worker._patch_downloads(module)
+    with ThreadPoolExecutor(4) as pool:
+        assert all(pool.map(lambda path: module.download_file("url", path), ["a", "a", "b"]))
+    assert not clashes and calls.count("a") == 3 and calls.count("b") == 2
+
+    def broken(url, path):
+        raise InvalidChecksum(url, path, "expected", "found")
+
+    module = types.SimpleNamespace(download_file=broken)
+    install_worker._patch_downloads(module)
+    with pytest.raises(InvalidChecksum):
+        module.download_file("url", "a")

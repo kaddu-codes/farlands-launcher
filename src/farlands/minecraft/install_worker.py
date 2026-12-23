@@ -45,6 +45,40 @@ def _patch_requests(timeout=(10.0, 30.0), waits=(1.0, 3.0, 6.0)) -> None:
     requests.sessions.Session.request = request
 
 
+def _patch_downloads(*modules, attempts: int = 3) -> None:
+    """Download each file once at a time, and again if it arrives damaged.
+
+    Some versions (Beta 1.7.3, 1.16.5) list a library twice. minecraft-launcher-lib 8.0
+    then downloads it twice at the same moment, into the same file.
+    """
+    import collections
+
+    import requests
+    import urllib3
+    from minecraft_launcher_lib.exceptions import InvalidChecksum
+
+    locks: collections.defaultdict[str, threading.Lock] = collections.defaultdict(threading.Lock)
+    guard = threading.Lock()
+
+    def one_at_a_time(original, path_index: int):
+        def call(*args, **kwargs):
+            with guard:
+                lock = locks[str(args[path_index])]
+            with lock:
+                for attempt in range(1, attempts + 1):
+                    try:
+                        return original(*args, **kwargs)
+                    except (InvalidChecksum, requests.RequestException, urllib3.exceptions.HTTPError):
+                        if attempt == attempts:
+                            raise
+        return call
+
+    for module in modules:
+        module.download_file = one_at_a_time(module.download_file, 1)  # url, path, ...
+        if hasattr(module, "extract_natives_file"):
+            module.extract_natives_file = one_at_a_time(module.extract_natives_file, 0)  # jar, ...
+
+
 def _reuse_existing_runtimes(minecraft_dir: Path) -> None:
     """Never reinstall (and so rewrite the metadata of) a runtime that already exists."""
     import minecraft_launcher_lib.install as mll_install
@@ -92,9 +126,12 @@ def _provide_loader_jar(version_id: str, minecraft_dir: Path, mll_install, callb
 def main(argv: list[str]) -> int:
     version_id, minecraft_dir = argv[0], Path(argv[1])
     _patch_requests()
+    import minecraft_launcher_lib.runtime as mll_runtime
+
     _reuse_existing_runtimes(minecraft_dir)
     import minecraft_launcher_lib.install as mll_install
 
+    _patch_downloads(mll_install, mll_runtime)
     state = {"max": 0}
 
     def set_max(value):

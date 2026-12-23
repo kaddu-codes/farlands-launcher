@@ -75,12 +75,19 @@ jobs:
   appimage:
     name: AppImage
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - name: Build on AlmaLinux 9, so that it also runs on older systems
-        run: docker run --rm -v "$PWD:/work" -w /work almalinux:9 packaging/appimage-container.sh
+        run: |
+          for try in 1 2 3; do
+            timeout 300 docker run --rm --name build -v "$PWD:/work" -w /work almalinux:9 packaging/appimage-container.sh && exit 0
+            echo "::warning::AppImage build attempt $try failed or took too long"
+            docker rm -f build 2>/dev/null || true
+            sudo rm -rf build/appimage
+          done
+          exit 1
       - run: sudo apt-get -qq update && sudo apt-get -qqy install libegl1 libgl1
       - run: python3 packaging/smoke_test.py "$(ls "$PWD"/dist/*.AppImage)"
         env: {APPIMAGE_EXTRACT_AND_RUN: "1"}
