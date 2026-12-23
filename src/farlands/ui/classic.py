@@ -10,14 +10,13 @@ from farlands.ui import textures
 
 
 def paint_texture(widget: QWidget, texture: str, darken: int) -> None:
-    """Tile one of Farlands' textures, darkened (0–255) so text on it stays readable."""
+    """Tile the stone or dirt, darkened by at least *darken* (0–255) for readable text."""
     tile = textures.tile(texture)
     p = QPainter(widget)
-    if tile.isNull():
-        p.fillRect(widget.rect(), QColor("#2b2b2b"))
-    else:
+    p.fillRect(widget.rect(), QColor("#2b2b2b"))  # shows through transparent images
+    if not tile.isNull():
         p.drawTiledPixmap(widget.rect(), tile)
-    if darken:
+    if darken := textures.darkness(texture, darken):
         p.fillRect(widget.rect(), QColor(0, 0, 0, darken))
     p.end()
 

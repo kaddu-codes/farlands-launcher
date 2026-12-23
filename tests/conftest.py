@@ -86,6 +86,9 @@ def isolated_dirs(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.delenv("FARLANDS_SAMPLE_DATA", raising=False)
+    from farlands.ui import textures
+
+    textures.reload()  # images chosen in one test must not reach the next
 
 
 @pytest.fixture(scope="session")

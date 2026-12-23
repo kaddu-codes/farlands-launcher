@@ -45,6 +45,7 @@ from farlands.profiles.mapping import (
 from farlands.profiles.switching import Inheritance, ProfileError, ProfileManager
 from farlands.services.workers import Worker, submit
 from farlands.ui.account import AccountController, AccountState
+from farlands.ui.appearance import AppearanceTab
 from farlands.ui.classic import TexturedPanel
 from farlands.ui.game import GameController, GameState
 from farlands.ui.installation_dialog import InstallationDialog, describe
@@ -111,10 +112,15 @@ class LogoLabel(QWidget):
 
     def __init__(self, pixmap: QPixmap, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.set_pixmap(pixmap)
+
+    def set_pixmap(self, pixmap: QPixmap) -> None:
         self._pixmap = pixmap
         self._natural = pixmap.deviceIndependentSize().toSize()
-        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.setFixedHeight(self._natural.height())
+        self.updateGeometry()
+        self.update()
 
     def sizeHint(self) -> QSize:  # noqa: N802
         return self._natural
@@ -755,11 +761,24 @@ class MainWindow(QMainWindow):
             old_dir = self.settings.minecraft_dir()
             dialog.apply()
             self._save_settings()
+            self._apply_appearance(dialog.appearance)
             if self.settings.minecraft_dir() != old_dir and not self.sample_data:
                 self.library.rescan(self.settings.minecraft_dir())
                 self.notice.set_directory(self.settings.minecraft_dir())
                 self.notice.start()
             self._update_sidebar()
+
+    def _apply_appearance(self, appearance: AppearanceTab) -> None:
+        try:
+            changed = appearance.apply()
+        except OSError as exc:
+            self.set_status(f"Could not save the launcher images: {exc}")
+            changed = True  # some may have been saved
+        if changed:
+            if hasattr(self, "logo"):
+                self.logo.set_pixmap(textures.logo(56, self.devicePixelRatioF()))
+            for panel in self.findChildren(TexturedPanel):
+                panel.update()
 
     def _restore_geometry(self) -> None:
         if self.settings.remember_window and self.settings.window_geometry:

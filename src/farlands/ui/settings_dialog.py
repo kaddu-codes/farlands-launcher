@@ -1,4 +1,4 @@
-"""Settings: kept small. General, Profiles and logs, About."""
+"""Options: kept small. General, Appearance, Profiles and logs, About."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from farlands import APP_NAME, AUTHOR, CONTACT_EMAIL, DISCLAIMER, __version__, config
+from farlands.ui.appearance import AppearanceTab
 from farlands.ui.classic import ClassicDialog
 from farlands.ui.style import LINK
 from farlands.utils import paths
@@ -100,14 +101,13 @@ class SettingsDialog(ClassicDialog):
         behaviour_col.addWidget(self.reopen_on_exit)
         layout.addWidget(behaviour)
 
-        appearance = QGroupBox("Appearance")
-        col = QVBoxLayout(appearance)
         self.remember_window = QCheckBox("Remember window size and position")
         self.remember_window.setChecked(settings.remember_window)
-        col.addWidget(self.remember_window)
-        layout.addWidget(appearance)
+        behaviour_col.addWidget(self.remember_window)
         layout.addStretch(1)
 
+        self.appearance = AppearanceTab()
+        tabs.addTab(self.appearance, "Appearance")
         tabs.addTab(self._profiles_tab(settings), "Profiles and logs")
 
         about_tab = QWidget()

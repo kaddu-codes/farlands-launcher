@@ -1,0 +1,72 @@
+"""The player's own background, bottom bar and logo."""
+
+from PySide6.QtGui import QColor, QImage
+
+from farlands import config
+from farlands.ui import textures
+from farlands.ui.appearance import AppearanceTab
+
+
+def picture(colour, width=16, height=None):
+    image = QImage(width, height or width, QImage.Format.Format_ARGB32)
+    image.fill(QColor(colour))
+    return image
+
+
+def test_tiles_of_any_resolution(qapp):
+    assert textures.as_tile(picture("red", 16)).width() == 48
+    assert textures.as_tile(picture("red", 512)).width() == 64
+    animated = textures.as_tile(picture("red", 16, 160))  # frames below each other
+    assert (animated.width(), animated.height()) == (48, 48)
+
+
+def test_choices_are_saved_only_when_applied_and_can_be_reset(qapp, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QFileDialog
+
+    chosen = tmp_path / "stone.png"
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a: (str(chosen), ""))
+    assert textures.darkness("stone", 110) == 110  # Farlands' own stone looks as before
+    tab = AppearanceTab()
+    assert not tab.apply()  # nothing chosen, nothing written
+    chosen.write_text("not an image")
+    tab._choose("stone")
+    assert not tab.pending and "cannot read" in tab.message.text()
+    picture("#ffffff").save(str(chosen))
+    tab._choose("stone")
+    assert not textures.is_custom("stone")  # only a preview until OK
+    assert tab.apply()
+    chosen.unlink()  # Farlands kept its own copy
+    textures.reload()
+    assert textures.image("stone").pixelColor(0, 0).name() == "#ffffff"
+    assert textures.darkness("stone", 110) > 200  # white: darkened for the text
+    tab.set_image("stone", None)
+    assert not tab.reset_buttons["stone"].isEnabled()
+    tab.apply()
+    assert not textures.is_custom("stone")
+
+
+def test_unreadable_saved_image_falls_back(qapp):
+    path = textures.custom_path("logo")
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"broken")
+    textures.reload()
+    assert textures.image("logo").size() == textures.default_image("logo").size()
+
+
+def test_main_window_uses_new_images_at_once(qapp):
+    from farlands.ui.main_window import MainWindow
+
+    w = MainWindow(config.Settings())
+    w.show()
+    tab = AppearanceTab()
+    tab.set_image("logo", picture("#00ff00", 4000, 100))  # very wide: must not stretch the window
+    tab.set_image("dirt", picture("#0000ff"))
+    minimum = w.centralWidget().minimumSizeHint().width()
+    w._apply_appearance(tab)
+    qapp.processEvents()
+    assert w.logo.sizeHint().width() <= textures.LOGO_MAX_WIDTH
+    assert w.centralWidget().minimumSizeHint().width() <= max(minimum, w.minimumWidth())
+    bar = w.logo.parentWidget()
+    colour = bar.grab().toImage().pixelColor(2, 2)
+    assert colour.blue() > colour.red() + 20
+    w.close()
