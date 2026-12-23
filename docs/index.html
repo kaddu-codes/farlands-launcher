@@ -18,7 +18,7 @@
   img { image-rendering: auto; }
   a { color: var(--link); }
   .bar {
-    background: linear-gradient(rgba(0,0,0,.30), rgba(0,0,0,.30)), url("assets/dirt.png");
+    background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.75)), url("assets/dirt.png");
     background-size: auto, 48px 48px; image-rendering: pixelated;
     border-bottom: 2px solid #000;
   }
@@ -29,8 +29,8 @@
   nav a { color: #fff; margin-left: 16px; font-weight: bold; text-decoration: none; }
   nav a:hover { text-decoration: underline; }
   .disclaimer {
-    background: #141414; border-bottom: 1px solid #000; color: var(--gold);
-    font-weight: bold; font-size: 14px; text-align: center; padding: 6px 12px; letter-spacing: .02em;
+    background: #141414; border-bottom: 1px solid #000; color: #b0b0b0;
+    font-size: 12px; text-align: center; padding: 6px 12px; letter-spacing: .02em;
   }
   main.wrap { padding-top: 36px; padding-bottom: 40px; }
   h1, h2 { color: #fff; line-height: 1.2; }
@@ -41,10 +41,12 @@
   .caption { color: var(--muted); font-size: 14px; }
   .buttons { margin: 22px 0 0; display: flex; gap: 12px; flex-wrap: wrap; }
   .button {
-    display: inline-block; padding: 8px 22px; font-weight: bold; text-decoration: none; color: #111;
-    background: #e8e8e8; border: 2px solid #111; border-top-color: #fff; border-left-color: #fff;
+    display: inline-block; padding: 7px 22px; text-decoration: none; color: #111;
+    background: linear-gradient(#fff, #f6f6f6 50%, #dedede); border: 1px solid #8c8c8c;
+    border-bottom-color: #4a4a4a; border-radius: 4px;
   }
-  .button.play { background: var(--green); color: #fff; border-color: var(--green-dark); border-top-color: #6fae3d; border-left-color: #6fae3d; }
+  .button.play { font-weight: bold; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 20px; align-items: start; }
   ul.status { list-style: none; padding: 0; margin: 0; }
   ul.status li { padding: 3px 0 3px 30px; position: relative; }
   ul.status li::before { position: absolute; left: 0; width: 22px; text-align: center; font-weight: bold; }
@@ -58,6 +60,7 @@
   footer .wrap { padding-top: 18px; padding-bottom: 22px; font-size: 14px; color: #f0e8dc; }
   footer strong { color: var(--gold); }
 </style>
+<link rel="icon" type="image/png" href="assets/icon.png">
 </head>
 <body>
 <header class="bar">
@@ -83,8 +86,8 @@
   support is planned.</p>
 
   <img class="shot" src="assets/screenshot.png" width="1176" height="700"
-       alt="The Farlands Launcher window: a notice board and installation details above a bottom bar with the logo, installation selector, account and Play button.">
-  <p class="caption">The launcher window. It is still in early development.</p>
+       alt="The Farlands Launcher window: release notes, links and installation details above a dirt bar with the logo, installation and account fields, and the Options and Play buttons.">
+  <p class="caption">The launcher window, modelled on the launcher from before Minecraft 1.6.</p>
 
   <div class="buttons">
     <a class="button play" href="https://github.com/kaddu-codes/farlands-launcher">Source code on GitHub</a>
@@ -124,14 +127,29 @@
     <li><strong>Changelogs for every version.</strong> Mojang's official release notes where they exist (1.13 and
     later). For older versions like Alpha and Beta, the community changelog from the
     <a href="https://minecraft.wiki/">Minecraft Wiki</a>, clearly marked as unofficial and credited.</li>
+    <li><strong>Your own look.</strong> The classic launcher style, with your own background, bottom bar,
+    logo and program icon if you like.</li>
     <li><strong>The little things.</strong> Simple skin upload, and a log viewer for when something goes wrong.</li>
     <li>Game files only ever come from Mojang's own servers. Farlands never bundles or mirrors them.</li>
   </ul>
 
+  <div class="shots">
+    <div>
+      <img class="shot" src="assets/add-version.png" width="620" height="520" loading="lazy"
+           alt="The Add version window: a searchable list of Minecraft versions with filters for releases, snapshots, Beta and Alpha.">
+      <p class="caption">Add any official version, from Alpha to the latest snapshot.</p>
+    </div>
+    <div>
+      <img class="shot" src="assets/appearance.png" width="620" height="584" loading="lazy"
+           alt="The Appearance options: choose your own background, bottom bar, logo and program icon.">
+      <p class="caption">Make it yours with your own textures, logo and icon.</p>
+    </div>
+  </div>
+
   <h2 id="status">Status</h2>
-  <p>Farlands Launcher is in early development and is not ready for everyday use.</p>
+  <p>Farlands Launcher is in early development. The first release is being prepared.</p>
   <ul class="status">
-    <li class="done">Main window, classic layout, settings</li>
+    <li class="done">Classic launcher look, with your own images if you want</li>
     <li class="done">Microsoft and Xbox sign-in, refresh token stored in the system keyring</li>
     <li class="done">Official version list (cached, works offline) and read-only discovery of installations</li>
     <li class="done">Installing, verifying and repairing official versions, with automatic Java selection</li>
@@ -140,7 +158,10 @@
     <li class="done">Separate mods, config, options and server list for each installation, switched crash-safely</li>
     <li class="done">Release notes on the notice board (official from Mojang, community changelogs from the Minecraft Wiki for older versions), profile backups, log viewer, offline use</li>
     <li class="done">Skin viewing and upload</li>
-    <li class="todo">Packaging (Flatpak/RPM) and the first release</li>
+    <li class="done">Fedora package (RPM)</li>
+    <li class="wip">The first release</li>
+    <li class="todo">Installing Fabric and other mod loaders from Farlands (existing installations are already found)</li>
+    <li class="todo">Windows support</li>
   </ul>
   <p class="note">Code and issues are on
   <a href="https://github.com/kaddu-codes/farlands-launcher">GitHub</a>.</p>
@@ -158,7 +179,7 @@
     <li><strong>No Farlands servers.</strong> Farlands talks only to Microsoft (sign-in), Xbox Live, Minecraft Services (profile and skins), Mojang's servers for downloads, skin images and release notes, and the Minecraft Wiki (changelogs for versions without official notes; no account data is sent there). It has no servers of its own, no analytics and no tracking.</li>
     <li><strong>Tokens stay on your computer,</strong> in the system keyring. If no keyring is available, sign-in works for that session only; nothing is saved in plain text.</li>
     <li><strong>Logs never contain tokens.</strong> Every log line is filtered to remove access tokens, refresh tokens and sign-in codes.</li>
-    <li><strong>Local settings</strong> (window size, selected installation, your player name for display) are stored in <code>~/.config/farlands/</code>. Installation records and caches are stored in <code>.minecraft/.farlands/</code>.</li>
+    <li><strong>Local settings</strong> (window size, selected installation, your player name for display, images you choose for the launcher) are stored in <code>~/.config/farlands/</code>. Installation records and caches are stored in <code>.minecraft/.farlands/</code>.</li>
     <li><strong>Your game data is treated as valuable.</strong> Discovery only reads <code>.minecraft</code>; removing an installation from Farlands never deletes its files.</li>
     <li><strong>Signing out</strong> removes the stored token from the keyring.</li>
   </ul>

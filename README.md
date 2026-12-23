@@ -11,10 +11,12 @@ and settings apart for every version, without making you juggle 50 instances. An
 blazingly fast. It runs on Linux right now (Fedora KDE is my main target), and Windows
 support is planned.
 
+![The Farlands Launcher window](docs/assets/screenshot.png)
+
 Website: <https://kaddu-codes.github.io/farlands-launcher/>
 
 > **Status: early development, not released yet.** Signing in and starting the game work,
-> but expect rough edges, and there is no packaged release to install yet.
+> but expect rough edges. The first release is being prepared.
 
 ## Why I made it
 
@@ -46,15 +48,21 @@ them again.
 - **Every official version:** Alpha, Beta, releases and snapshots. Install, verify and
   repair, with the right Java picked automatically.
 - **Leaves what you have alone.** Existing vanilla, Fabric, Quilt, Forge and NeoForge
-  installations are found without being modified.
+  installations are found without being modified. Installing mod loaders from Farlands is
+  planned; for now, use their own installers.
 - **A real sign-in.** Microsoft account, ownership check, refresh token in the system
   keyring. No offline or cracked mode, ever.
 - **Changelogs for every version:** Mojang's official release notes from 1.13 on, and for
   older versions the community changelog from the [Minecraft Wiki](https://minecraft.wiki/),
   marked as unofficial and credited (CC BY-NC-SA 3.0, fetched and cached on your computer,
   not included in this repository).
-- **Your own look:** pick your own images for the background, bottom bar, logo and program icon.
+- **Your own look:** styled after the launcher from before Minecraft 1.6. Pick your own
+  images (PNG, SVG, ICO and more) for the background, bottom bar, logo and program icon.
 - Simple skin upload, a log viewer, and it keeps working offline where sign-in allows it.
+
+| Add any version | Make it yours |
+| --- | --- |
+| ![The Add version window](docs/assets/add-version.png) | ![The Appearance options](docs/assets/appearance.png) |
 
 ## Requirements
 
