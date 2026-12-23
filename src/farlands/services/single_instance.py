@@ -25,6 +25,7 @@ class SingleInstance(QObject):
         super().__init__(parent)
         # Separate settings folders are separate launchers.
         self.name = f"{APP_ID}-{hashlib.sha256(str(paths.config_dir()).encode()).hexdigest()[:16]}"
+        self._sockets: list[QLocalSocket] = []
         self._server = QLocalServer(self)
         self._server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
         self._server.newConnection.connect(self._on_connection)
@@ -50,10 +51,24 @@ class SingleInstance(QObject):
 
     def _on_connection(self) -> None:
         while (socket := self._server.nextPendingConnection()) is not None:
-            socket.readyRead.connect(lambda s=socket: self._on_message(s))
-            socket.disconnected.connect(socket.deleteLater)
+            # No lambda holding the socket: together with deleteLater that crashed on Windows
+            # when the launcher ended just after a second start.
+            self._sockets.append(socket)
+            socket.readyRead.connect(self._on_ready)
+            socket.disconnected.connect(self._on_disconnected)
             if socket.bytesAvailable():
                 self._on_message(socket)
+
+    def _on_ready(self) -> None:
+        for socket in list(self._sockets):
+            if socket.bytesAvailable():
+                self._on_message(socket)
+
+    def _on_disconnected(self) -> None:
+        for socket in list(self._sockets):
+            if socket.state() == QLocalSocket.LocalSocketState.UnconnectedState:
+                self._sockets.remove(socket)
+                socket.deleteLater()
 
     def _on_message(self, socket: QLocalSocket) -> None:
         if not socket.canReadLine():
