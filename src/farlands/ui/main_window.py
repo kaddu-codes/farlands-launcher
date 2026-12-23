@@ -308,7 +308,7 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout(bar)
         row.setContentsMargins(30, 14, 30, 10)
         row.setSpacing(24)
-        logo = textures.logo(56, self.devicePixelRatioF())
+        logo = textures.logo(self.devicePixelRatioF())
         if logo.isNull():
             row.addWidget(Wordmark(pixel=5), 0, Qt.AlignmentFlag.AlignVCenter)
         else:
@@ -779,7 +779,7 @@ class MainWindow(QMainWindow):
         if changed:
             self.setWindowIcon(textures.window_icon())
             if hasattr(self, "logo"):
-                self.logo.set_pixmap(textures.logo(56, self.devicePixelRatioF()))
+                self.logo.set_pixmap(textures.logo(self.devicePixelRatioF()))
             for panel in self.findChildren(TexturedPanel):
                 panel.update()
 

@@ -64,7 +64,7 @@ def test_main_window_uses_new_images_at_once(qapp):
     minimum = w.centralWidget().minimumSizeHint().width()
     w._apply_appearance(tab)
     qapp.processEvents()
-    assert w.logo.sizeHint().width() <= textures.LOGO_MAX_WIDTH
+    assert w.logo.sizeHint().width() <= textures.CUSTOM_LOGO_ROOM.width()
     assert w.centralWidget().minimumSizeHint().width() <= max(minimum, w.minimumWidth())
     bar = w.logo.parentWidget()
     colour = bar.grab().toImage().pixelColor(2, 2)
@@ -94,3 +94,17 @@ def test_program_icon_changes_window_and_menu_and_resets(qapp):
     w._apply_appearance(tab)
     assert not list(paths.user_icons_dir().rglob("*.png"))
     w.close()
+
+
+def test_custom_logo_fills_the_room_without_its_empty_borders(qapp):
+    logo = picture(QColor(0, 0, 0, 0), 1024, 256)
+    for x in range(100, 900):
+        for y in range(20, 120):
+            logo.setPixelColor(x, y, QColor("red"))
+    assert (textures.trimmed(logo).width(), textures.trimmed(logo).height()) == (800, 100)
+    textures.set_custom("logo", logo)
+    assert (textures.logo().width(), textures.logo().height()) == (400, 50)
+    textures.set_custom("logo", picture("red", 100))  # square
+    assert textures.logo().height() == 84
+    empty = picture(QColor(0, 0, 0, 0))
+    assert textures.trimmed(empty).size() == empty.size()

@@ -10,8 +10,8 @@ import os
 from functools import cache
 from pathlib import Path
 
-from PySide6.QtCore import QRect, QSaveFile, Qt
-from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
+from PySide6.QtCore import QRect, QSaveFile, QSize, Qt
+from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap, QTransform
 
 from farlands import APP_ID
 from farlands.utils import paths
@@ -21,7 +21,8 @@ TEXTURES = RESOURCES / "textures"
 FILES = {"stone": "stone.png", "dirt": "dirt.png", "logo": "fl_launcher.png", "icon": "icon.png"}
 ICON_SIZES = (16, 24, 32, 48, 64, 96, 128, 256, 512)  # as installed by the package
 TILE = 48  # on-screen size of one block
-LOGO_MAX_WIDTH = 330
+LOGO_ROOM = QSize(330, 56)
+CUSTOM_LOGO_ROOM = QSize(400, 84)
 
 
 def custom_path(name: str) -> Path:
@@ -122,17 +123,36 @@ def darkness(name: str, minimum: int) -> int:
     return max(minimum, min(235, round(255 * (1 - brightest / light)))) if light > brightest else minimum
 
 
-@cache
-def logo(height: int, device_pixel_ratio: float = 1.0) -> QPixmap:
-    """The logo fitted to *height*, at the screen's real pixel density.
+def trimmed(source: QImage) -> QImage:
+    """*source* without empty borders; texture packs leave a lot of them around logos."""
+    def used(image: QImage) -> tuple[int, int] | None:
+        data, stride, width = bytes(image.constBits()), image.bytesPerLine(), image.width()
+        rows = [y for y in range(image.height()) if max(data[y * stride:y * stride + width]) > 8]
+        return (rows[0], rows[-1]) if rows else None
 
-    Farlands' logo is a high-resolution render; small pixel art is enlarged with sharp pixels.
+    if source.isNull() or not source.hasAlphaChannel():
+        return source
+    alpha = source.convertToFormat(QImage.Format.Format_Alpha8)
+    rows = used(alpha)
+    columns = used(alpha.transformed(QTransform(0, 1, 1, 0, 0, 0)))  # rows and columns swapped
+    if rows is None or columns is None:
+        return source
+    return source.copy(QRect(columns[0], rows[0], columns[1] - columns[0] + 1, rows[1] - rows[0] + 1))
+
+
+@cache
+def logo(device_pixel_ratio: float = 1.0) -> QPixmap:
+    """The logo at its on-screen size and the screen's real pixel density.
+
+    The player's own logo may use all the room in the bar, whatever its shape. Small pixel
+    art is enlarged with sharp pixels.
     """
-    source = image("logo")
+    source, room = image("logo"), LOGO_ROOM
+    if is_custom("logo"):
+        source, room = trimmed(source), CUSTOM_LOGO_ROOM
     if source.isNull():
         return QPixmap()
-    size = source.size().scaled(round(LOGO_MAX_WIDTH * height / 56 * device_pixel_ratio),
-                                round(height * device_pixel_ratio), Qt.AspectRatioMode.KeepAspectRatio)
+    size = source.size().scaled(room * device_pixel_ratio, Qt.AspectRatioMode.KeepAspectRatio)
     grow = size.height() > source.height()
     scaled = QPixmap.fromImage(source.scaled(
         size, Qt.AspectRatioMode.IgnoreAspectRatio,

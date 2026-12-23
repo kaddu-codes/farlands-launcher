@@ -67,6 +67,8 @@ class AppearanceTab(QWidget):
             image = self.pending[name] if custom else textures.default_image(name)
         else:
             custom, image = textures.is_custom(name), textures.image(name)
+        if name == "logo" and custom:
+            image = textures.trimmed(image)
         pixmap = QPixmap.fromImage(image) if name in ("logo", "icon") else textures.as_tile(image)
         self.previews[name].setPixmap(pixmap.scaled(180, 48, Qt.AspectRatioMode.KeepAspectRatio,
                                                     Qt.TransformationMode.SmoothTransformation))

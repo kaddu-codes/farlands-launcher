@@ -135,8 +135,8 @@ def test_artwork_loads_and_is_licensed(qapp):
     for name in ("dirt", "stone"):
         tile = textures.tile(name)
         assert not tile.isNull() and tile.width() == 48  # 16 px × 3, sharp pixels
-    logo = textures.logo(64, 2.0)
-    assert not logo.isNull() and logo.height() == 128 and logo.devicePixelRatio() == 2.0
+    logo = textures.logo(2.0)
+    assert not logo.isNull() and logo.height() == 112 and logo.devicePixelRatio() == 2.0
     licence = (textures.RESOURCES / "LICENSE-assets").read_text()
     assert "CC BY 4.0" in licence and "fl_launcher.png" in licence
 
