@@ -15,6 +15,8 @@ import threading
 import time
 from pathlib import Path
 
+from farlands.utils.system import rename
+
 _lock = threading.Lock()
 _last_progress = 0.0
 
@@ -66,7 +68,7 @@ def _provide_loader_jar(version_id: str, minecraft_dir: Path, mll_install, callb
 
     own = minecraft_dir / "versions" / version_id / f"{version_id}.jar"
     try:
-        data = json.loads((minecraft_dir / "versions" / version_id / f"{version_id}.json").read_text())
+        data = json.loads((minecraft_dir / "versions" / version_id / f"{version_id}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return
     parent = data.get("inheritsFrom")
@@ -78,7 +80,7 @@ def _provide_loader_jar(version_id: str, minecraft_dir: Path, mll_install, callb
         emit(status=f"Copying the {parent} game JAR for {version_id}")
         tmp = own.with_name(own.name + ".farlands-tmp")
         shutil.copyfile(source, tmp)
-        tmp.rename(own)
+        rename(tmp, own)
 
 
 def main(argv: list[str]) -> int:

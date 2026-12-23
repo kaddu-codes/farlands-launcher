@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import collections
 import logging
+import os
 import subprocess
 import time
 import zipfile
@@ -21,6 +22,7 @@ from farlands.minecraft import old_assets
 from farlands.minecraft.installer import merged_version
 from farlands.utils import paths
 from farlands.utils.logging import redact, register_secret
+from farlands.utils.system import NATIVE_LIBRARY, NATIVES_OS, NO_WINDOW
 
 log = logging.getLogger(__name__)
 
@@ -77,7 +79,7 @@ def build_command(spec: LaunchSpec) -> list[str]:
 
 def classpath(command: list[str]) -> list[str]:
     try:
-        return command[command.index("-cp") + 1].split(":")
+        return command[command.index("-cp") + 1].split(os.pathsep)
     except (ValueError, IndexError):
         return []
 
@@ -102,7 +104,7 @@ def check_ready(spec: LaunchSpec, command: list[str]) -> list[str]:
             continue
         if "rules" in lib and not parse_rule_list(lib["rules"], {}):
             continue
-        if isinstance(lib.get("natives"), dict) and "linux" in lib["natives"]:
+        if isinstance(lib.get("natives"), dict) and NATIVES_OS in lib["natives"]:
             needs_natives = True
             if not lib.get("downloads", {}).get("artifact"):
                 natives_only.add(str(Path(get_library_path(lib["name"], str(spec.minecraft_dir)))))
@@ -110,7 +112,7 @@ def check_ready(spec: LaunchSpec, command: list[str]) -> list[str]:
     if missing:
         problems.append(f"{len(missing)} classpath file(s) missing, e.g. {paths.display(missing[0])}")
     natives_dir = spec.minecraft_dir / "versions" / data.get("id", spec.version_id) / "natives"
-    if needs_natives and not any(natives_dir.glob("*.so")):
+    if needs_natives and not any(natives_dir.glob(NATIVE_LIBRARY)):
         problems.append("The native libraries (LWJGL) are missing. Use Repair to reinstall them.")
     main_class = data.get("mainClass", "")
     wanted = main_class.replace(".", "/") + ".class"
@@ -152,7 +154,8 @@ def run(
         out.write(f"# {APP_NAME} {__version__}: {spec.version_id}\n# {redact(' '.join(command))}\n")
         try:
             proc = subprocess.Popen(command, cwd=spec.game_dir, stdout=subprocess.PIPE,
-                                    stderr=subprocess.STDOUT, text=True, errors="replace")
+                                    stderr=subprocess.STDOUT, text=True, errors="replace",
+                                    creationflags=NO_WINDOW)
         except OSError as exc:
             raise LaunchError(f"Could not start Java: {exc.strerror}") from None
         on_started(proc.pid)

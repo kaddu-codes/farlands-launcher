@@ -17,6 +17,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from farlands.utils.system import JAVA_NAME, NO_WINDOW, WINDOWS
+
 log = logging.getLogger(__name__)
 
 DEFAULT_REQUIREMENT = ("jre-legacy", 8)  # versions without javaVersion are all Java 8 era
@@ -71,7 +73,7 @@ def probe(path: str | Path, source: str = "system", timeout: float = 15.0) -> Ja
     try:
         out = subprocess.run(
             [str(path), "-XshowSettings:properties", "-version"],
-            capture_output=True, text=True, timeout=timeout,
+            capture_output=True, text=True, errors="replace", timeout=timeout, creationflags=NO_WINDOW,
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -106,6 +108,8 @@ def requirement(version_id: str, minecraft_dir: Path) -> Requirement:
 
 def platform_string() -> str:
     machine = platform.machine().lower()
+    if WINDOWS:  # as minecraft-launcher-lib names it, which does the download
+        return "windows-x64" if platform.architecture()[0] == "64bit" else "windows-x86"
     if machine in ("aarch64", "arm64"):
         return "linux-arm64"
     if machine in ("i386", "i686", "x86"):
@@ -116,17 +120,25 @@ def platform_string() -> str:
 def mojang_runtime(minecraft_dir: Path, component: str) -> Path | None:
     """Mojang's runtime in the official launcher's layout, if installed."""
     plat = platform_string()
-    java = minecraft_dir / "runtime" / component / plat / component / "bin" / "java"
+    java = minecraft_dir / "runtime" / component / plat / component / "bin" / JAVA_NAME
     return java if java.is_file() and os.access(java, os.X_OK) else None
+
+
+def java_folders() -> list[Path]:
+    """Where Java installers put one folder per version."""
+    if not WINDOWS:
+        return [Path("/usr/lib/jvm")]
+    programs = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+    return [programs / name for name in ("Java", "Eclipse Adoptium", "Microsoft", "Zulu", "Amazon Corretto", "BellSoft")]
 
 
 def system_candidates() -> list[Path]:
     found: list[Path] = []
-    jvm = Path("/usr/lib/jvm")
-    if jvm.is_dir():
-        found += sorted(p / "bin" / "java" for p in jvm.iterdir())
+    for folder in java_folders():
+        if folder.is_dir():
+            found += sorted(p / "bin" / JAVA_NAME for p in folder.iterdir())
     if os.environ.get("JAVA_HOME"):
-        found.append(Path(os.environ["JAVA_HOME"]) / "bin" / "java")
+        found.append(Path(os.environ["JAVA_HOME"]) / "bin" / JAVA_NAME)
     if which := shutil.which("java"):
         found.append(Path(which))
     unique, seen = [], set()

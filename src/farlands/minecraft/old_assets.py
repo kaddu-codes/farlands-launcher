@@ -16,6 +16,8 @@ from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from farlands.utils.system import replace
+
 
 def _index(data: dict[str, Any], minecraft_dir: Path) -> dict[str, Any]:
     info = data.get("assetIndex")
@@ -62,6 +64,6 @@ def prepare(data: dict[str, Any], minecraft_dir: Path, game_dir: Path,
         # Copies, not links: a player may edit these, and the originals are shared.
         partial = dest.with_name(dest.name + ".farlands-tmp")
         shutil.copyfile(source, partial)
-        os.replace(partial, dest)
+        replace(partial, dest)
         copied += 1
     return copied

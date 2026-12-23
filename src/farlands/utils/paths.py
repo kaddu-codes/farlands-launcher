@@ -5,8 +5,15 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from farlands.utils.system import WINDOWS
+
 APP_DIR_NAME = "farlands"
 GAME_DATA_DIR_NAME = ".farlands"
+
+
+def _windows(var: str, fallback: str) -> Path:
+    value = os.environ.get(var, "")
+    return Path(value) if value and os.path.isabs(value) else Path.home() / "AppData" / fallback
 
 
 def _xdg(var: str, fallback: str) -> Path:
@@ -18,12 +25,16 @@ def _xdg(var: str, fallback: str) -> Path:
 
 
 def config_dir() -> Path:
-    """Launcher-global settings: ``$XDG_CONFIG_HOME/farlands``."""
+    """Launcher-global settings: ``$XDG_CONFIG_HOME/farlands``, or ``%APPDATA%\\farlands``."""
+    if WINDOWS:
+        return _windows("APPDATA", "Roaming") / APP_DIR_NAME
     return _xdg("XDG_CONFIG_HOME", ".config") / APP_DIR_NAME
 
 
 def state_dir() -> Path:
-    """Launcher logs and other state: ``$XDG_STATE_HOME/farlands``."""
+    """Launcher logs and other state: ``$XDG_STATE_HOME/farlands``, or ``%LOCALAPPDATA%\\farlands``."""
+    if WINDOWS:
+        return _windows("LOCALAPPDATA", "Local") / APP_DIR_NAME
     return _xdg("XDG_STATE_HOME", ".local/state") / APP_DIR_NAME
 
 
@@ -37,14 +48,14 @@ def log_dir() -> Path:
 
 
 def default_minecraft_dir() -> Path:
-    return Path.home() / ".minecraft"
+    return (_windows("APPDATA", "Roaming") if WINDOWS else Path.home()) / ".minecraft"
 
 
 def display(path: Path | str) -> str:
     """A path for showing to the user, with the home directory as ``~``."""
     path = Path(path)
     try:
-        return "~/" + str(path.relative_to(Path.home()))
+        return f"~{os.sep}" + str(path.relative_to(Path.home()))
     except ValueError:
         return str(path)
 

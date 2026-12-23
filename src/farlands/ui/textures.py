@@ -15,6 +15,7 @@ from PySide6.QtGui import QIcon, QImage, QImageReader, QPainter, QPixmap, QTrans
 
 from farlands import APP_ID
 from farlands.utils import paths
+from farlands.utils.system import WINDOWS
 
 RESOURCES = Path(__file__).resolve().parent.parent / "resources"
 TEXTURES = RESOURCES / "textures"
@@ -54,7 +55,7 @@ def set_custom(name: str, chosen: QImage | None) -> None:
         handle = QSaveFile(str(target))  # the old image stays if writing fails
         if not (handle.open(QSaveFile.OpenModeFlag.WriteOnly) and chosen.save(handle, "PNG") and handle.commit()):
             raise OSError(f"{paths.display(target)} could not be written ({handle.errorString()})")
-    if name == "icon":
+    if name == "icon" and not WINDOWS:  # Windows menus use the program's own icon
         _set_menu_icon(chosen)
     reload()
 

@@ -17,12 +17,17 @@ from farlands import APP_ID, APP_NAME, __version__, config
 from farlands.ui.main_window import MainWindow
 from farlands.utils import paths
 from farlands.utils.logging import setup_logging
+from farlands.utils.system import WINDOWS
 
 log = logging.getLogger(__name__)
 
 
 def run(argv: list[str], t0: float, measure_startup: bool = False) -> int:
     settings = config.load()
+    if WINDOWS:  # otherwise the taskbar groups the window by program file, not by app
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
     app = QApplication.instance() or QApplication([sys.argv[0], *argv])
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)

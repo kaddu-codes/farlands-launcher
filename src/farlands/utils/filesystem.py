@@ -7,6 +7,8 @@ import os
 import tempfile
 from pathlib import Path
 
+from farlands.utils.system import replace
+
 
 def atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
     """Write *text* to *path* so readers see either the old or the new file, never half.
@@ -19,11 +21,11 @@ def atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     try:
-        with os.fdopen(fd, "w", encoding=encoding) as handle:
+        with os.fdopen(fd, "w", encoding=encoding, newline="\n") as handle:
             handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp, path)
+        replace(tmp, path)
     except BaseException:
         with contextlib.suppress(FileNotFoundError):
             os.unlink(tmp)

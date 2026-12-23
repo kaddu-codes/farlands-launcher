@@ -1,0 +1,22 @@
+# Maintainer: Kaddu <contactfarlandslauncher@proton.me>
+# Built by build-arch.sh, which provides the sources and the version.
+pkgname=farlands-launcher
+pkgver=${FARLANDS_VERSION:?run build-arch.sh}
+pkgrel=1
+pkgdesc="Launcher for Minecraft: Java Edition with separate mods for every version"
+arch=(any)
+url="https://github.com/kaddu-codes/farlands-launcher"
+license=(GPL-3.0-or-later CC-BY-4.0 BSD-2-Clause)
+depends=(python pyside6 python-keyring python-secretstorage python-psutil python-requests qt6-svg hicolor-icon-theme)
+optdepends=('qt6-wayland: native Wayland windows'
+            'gnome-keyring: stay signed in'
+            'kwallet: stay signed in')
+source=(farlands-launcher.tar.gz minecraft_launcher_lib-8.0.tar.gz)
+sha256sums=(SKIP 4ce173f2e1885c0d5bdf5ecebaa2f1ffc63140663c77699696689f3807b6bdb0)
+
+package() {
+    bash farlands-launcher/packaging/install-files.sh "$pkgdir" "$srcdir/minecraft_launcher_lib-8.0"
+    python -m compileall -q -s "$pkgdir" "$pkgdir/usr/share/farlands"
+    install -Dm644 farlands-launcher/src/farlands/resources/LICENSE-assets -t "$pkgdir/usr/share/licenses/$pkgname"
+    install -Dm644 minecraft_launcher_lib-8.0/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE.minecraft-launcher-lib"
+}

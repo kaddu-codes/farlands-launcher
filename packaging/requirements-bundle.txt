@@ -1,0 +1,7 @@
+# What the self-contained builds (Windows, AppImage) ship.
+PySide6-Essentials==6.12.1
+minecraft-launcher-lib==8.0
+keyring==25.7.0
+psutil==7.2.2
+requests==2.34.2
+pyinstaller==6.22.3

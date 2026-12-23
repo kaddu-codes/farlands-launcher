@@ -21,6 +21,7 @@ from typing import Any
 from farlands.auth.errors import MicrosoftError, SessionExpired, SignInCancelled, StateMismatch
 from farlands.services.network import new_session, request
 from farlands.utils.logging import register_secret
+from farlands.utils.system import WINDOWS
 
 log = logging.getLogger(__name__)
 
@@ -149,9 +150,11 @@ class LoopbackReceiver:
 
         class V4(http.server.ThreadingHTTPServer):
             address_family = socket.AF_INET
+            allow_reuse_address = not WINDOWS  # there it would let another program share the port
 
         class V6(http.server.ThreadingHTTPServer):
             address_family = socket.AF_INET6
+            allow_reuse_address = not WINDOWS  # there it would let another program share the port
 
         first = V4(("127.0.0.1", 0), Handler)
         self._servers.append(first)

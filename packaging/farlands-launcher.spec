@@ -38,18 +38,9 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 %build
 
 %install
-install -d %{buildroot}%{appdir}
-cp -r src/farlands %{buildroot}%{appdir}/
-cp -r minecraft_launcher_lib-%{mll_version}/minecraft_launcher_lib %{buildroot}%{appdir}/
+bash packaging/install-files.sh %{buildroot} minecraft_launcher_lib-%{mll_version}
 cp minecraft_launcher_lib-%{mll_version}/LICENSE LICENSE.minecraft-launcher-lib
 %py_byte_compile %{python3} %{buildroot}%{appdir}
-install -Dpm 0755 packaging/farlands.sh %{buildroot}%{_bindir}/farlands
-install -Dpm 0644 packaging/%{app_id}.desktop %{buildroot}%{_datadir}/applications/%{app_id}.desktop
-install -Dpm 0644 packaging/%{app_id}.metainfo.xml %{buildroot}%{_metainfodir}/%{app_id}.metainfo.xml
-for size in 16 24 32 48 64 96 128 256 512; do
-    install -Dpm 0644 packaging/icons/$size.png \
-        %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/%{app_id}.png
-done
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{app_id}.desktop

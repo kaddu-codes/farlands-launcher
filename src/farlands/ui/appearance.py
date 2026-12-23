@@ -9,6 +9,7 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import QFileDialog, QGridLayout, QGroupBox, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from farlands.ui import textures
+from farlands.utils.system import WINDOWS
 
 PARTS = {"stone": "Background", "dirt": "Bottom bar", "logo": "Logo", "icon": "Program icon"}
 
@@ -53,7 +54,7 @@ class AppearanceTab(QWidget):
             self.message.setText("Farlands cannot read this image. Try a PNG, SVG or ICO file.")
         else:
             self.set_image(name, image)
-            self.message.setText("Press OK to use this image." if name != "icon" else
+            self.message.setText("Press OK to use this image." if name != "icon" or WINDOWS else
                                  "Press OK to use this icon. The app menu may show it only after you "
                                  "log in again.")
 

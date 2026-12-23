@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from farlands.minecraft.java import java_folders
 from farlands import APP_NAME, AUTHOR, CONTACT_EMAIL, DISCLAIMER, __version__, config
 from farlands.ui.appearance import AppearanceTab
 from farlands.ui.classic import ClassicDialog
@@ -216,7 +217,7 @@ class SettingsDialog(ClassicDialog):
             self._refresh()
 
     def _browse_java(self) -> None:
-        chosen, _ = QFileDialog.getOpenFileName(self, "Choose a java executable", "/usr/lib/jvm")
+        chosen, _ = QFileDialog.getOpenFileName(self, "Choose a java executable", str(java_folders()[0]))
         if chosen:
             self.java_edit.setText(chosen)
 

@@ -18,7 +18,6 @@ Nothing is deleted unless an identical copy is kept elsewhere; anything else goe
 from __future__ import annotations
 
 import contextlib
-import fcntl
 import json
 import logging
 import os
@@ -30,6 +29,7 @@ from typing import Any
 
 from farlands.profiles import tree
 from farlands.utils.filesystem import atomic_write_text
+from farlands.utils.system import exclusive_lock, rename
 
 log = logging.getLogger(__name__)
 
@@ -141,14 +141,15 @@ class ProfileManager:
         """One switching operation at a time, also across Farlands processes."""
         self.switching.mkdir(parents=True, exist_ok=True)
         with open(self.switching / "lock", "w") as handle:
+            held = exclusive_lock(handle)
             try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                held.__enter__()
             except BlockingIOError:
                 raise ProfileError("Another Farlands window is switching profiles right now.") from None
             try:
                 yield
             finally:
-                fcntl.flock(handle, fcntl.LOCK_UN)
+                held.__exit__(None, None, None)
 
     def _journal(self, **entry: Any) -> None:
         current = self._read(self.journal_path) or {}
@@ -243,7 +244,7 @@ class ProfileManager:
                             raise ProfileError(f"Copying {name} could not be verified; the profile was not created.")
             self._write_profile_json(staging, profile_id, meta, inheritance)
             target.parent.mkdir(parents=True, exist_ok=True)
-            os.rename(staging, target)
+            rename(staging, target)
 
     def backup(self, profile_id: str) -> Path:
         """A verified copy of a profile's current files in backups/ (never auto-deleted)."""
@@ -275,7 +276,7 @@ class ProfileManager:
                               "Minecraft, then copy these files into .minecraft (before playing "
                               "another installation).\n"
                               "Farlands never deletes this folder.\n")
-            os.rename(partial, target)
+            rename(partial, target)
             return target
 
     # --- switching --------------------------------------------------------------------------
@@ -342,10 +343,10 @@ class ProfileManager:
         """profiles/<id> → save-old, save-new → profiles/<id>; each step a rename."""
         if new.exists():
             if dest.exists() and not old.exists():
-                os.rename(dest, old)
+                rename(dest, old)
                 self._crash("save-swap-middle")
             if not dest.exists():
-                os.rename(new, dest)
+                rename(new, dest)
 
     def _stage_activation(self, target: str, txn: Path) -> None:
         stage = txn / "activate"
@@ -377,10 +378,10 @@ class ProfileManager:
                 aside = displaced / name
                 if os.path.lexists(aside):  # never overwrite; keep both
                     aside = displaced / f"{name}.extra-{time.time_ns()}"
-                os.rename(live, aside)
+                rename(live, aside)
                 self._crash(f"activate-aside:{name}")
             if pending:
-                os.rename(staged, live)
+                rename(staged, live)
                 self._crash(f"activate-in:{name}")
         for name, _ in ITEMS:
             if tree.manifest(self.mc / name) != expected[name]:
@@ -412,7 +413,7 @@ class ProfileManager:
             backup = self.backups / f"{time.strftime('%Y%m%d-%H%M%S')}-displaced"
             backup.mkdir(parents=True, exist_ok=True)
             for item in keep:
-                os.rename(item, backup / item.name)
+                rename(item, backup / item.name)
         tree.remove(txn)  # only copies or superseded snapshots remain here
         self.journal_path.unlink()
 

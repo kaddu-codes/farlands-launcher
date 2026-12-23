@@ -16,10 +16,9 @@ import hashlib
 import json
 import logging
 import os
-import selectors
+import queue
 import shutil
 import subprocess
-import sys
 import threading
 import time
 from collections.abc import Callable
@@ -29,6 +28,7 @@ from typing import Any
 from farlands.minecraft.versions import Manifest
 from farlands.utils import paths
 from farlands.utils.filesystem import atomic_write_text
+from farlands.utils.system import NATIVES_OS, NO_WINDOW, install_worker_command
 
 log = logging.getLogger(__name__)
 
@@ -139,7 +139,7 @@ def install(
     atomic_write_text(marker, json.dumps({"version": version_id, "started": time.time(), "pid": os.getpid()}))
     log_path = _farlands(minecraft_dir) / "logs" / f"install-{version_id}.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    cmd = worker_cmd or [sys.executable, "-m", "farlands.minecraft.install_worker", version_id, str(minecraft_dir)]
+    cmd = worker_cmd or [*install_worker_command(), version_id, str(minecraft_dir)]
     error = _run_worker(cmd, log_path, on_progress, cancel)
     if error:
         raise InstallError(f"Installing {version_id} failed: {error}")
@@ -156,37 +156,41 @@ def _run_worker(cmd: list[str], log_path: Path, on_progress: ProgressCallback, c
     with open(log_path, "a", encoding="utf-8") as errlog:
         errlog.write(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} {' '.join(cmd[-2:])}\n")
         errlog.flush()
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=errlog, text=True, bufsize=1)
-        sel = selectors.DefaultSelector()
-        sel.register(proc.stdout, selectors.EVENT_READ)
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=errlog, text=True, bufsize=1,
+                                creationflags=NO_WINDOW)
+        # A thread reads the output, so that cancelling never waits for the next line.
+        lines: queue.SimpleQueue[str | None] = queue.SimpleQueue()
+
+        def read() -> None:
+            for line in proc.stdout:
+                lines.put(line)
+            lines.put(None)
+
+        threading.Thread(target=read, daemon=True).start()
         status, error, done = "Installing", None, False
-        try:
-            while True:
-                if cancel.is_set():
-                    _stop(proc)
-                    raise InstallCancelled("Installation cancelled. Press Install to resume.")
-                if not sel.select(timeout=0.2):
-                    if proc.poll() is not None:
-                        break
-                    continue
-                line = proc.stdout.readline()
-                if not line:
-                    break
-                try:
-                    event = json.loads(line)
-                except ValueError:
-                    continue
-                if "status" in event:
-                    status = event["status"]
-                    on_progress(status, -1, -1)
-                elif "progress" in event:
-                    on_progress(status, int(event["progress"]), int(event.get("max", 0)))
-                elif "error" in event:
-                    error = event["error"]
-                elif event.get("done"):
-                    done = True
-        finally:
-            sel.close()
+        while True:
+            if cancel.is_set():
+                _stop(proc)
+                raise InstallCancelled("Installation cancelled. Press Install to resume.")
+            try:
+                line = lines.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if line is None:
+                break
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if "status" in event:
+                status = event["status"]
+                on_progress(status, -1, -1)
+            elif "progress" in event:
+                on_progress(status, int(event["progress"]), int(event.get("max", 0)))
+            elif "error" in event:
+                error = event["error"]
+            elif event.get("done"):
+                done = True
         code = proc.wait()
     if error:
         return error
@@ -267,8 +271,8 @@ def verify(version_id: str, minecraft_dir: Path, manifest: Manifest | None = Non
         else:
             why = None
         natives = lib.get("natives", {})
-        if not why and isinstance(natives, dict) and "linux" in natives:
-            key = natives["linux"].replace("${arch}", "64")
+        if not why and isinstance(natives, dict) and NATIVES_OS in natives:
+            key = natives[NATIVES_OS].replace("${arch}", "64")
             native = downloads.get("classifiers", {}).get(key)
             if isinstance(native, dict) and native.get("path"):
                 why = _check(minecraft_dir / "libraries" / native["path"], native.get("size"), native.get("sha1"), deep)

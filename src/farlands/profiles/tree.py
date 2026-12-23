@@ -48,7 +48,7 @@ def copy(src: Path, dst: Path) -> None:
     """Copy a file or directory tree (with metadata, symlinks as symlinks)."""
     dst.parent.mkdir(parents=True, exist_ok=True)
     if src.is_symlink():
-        os.symlink(os.readlink(src), dst)
+        os.symlink(os.readlink(src), dst, target_is_directory=src.is_dir())
     elif src.is_dir():
         shutil.copytree(src, dst, symlinks=True)
     else:
