@@ -70,3 +70,27 @@ def test_main_window_uses_new_images_at_once(qapp):
     colour = bar.grab().toImage().pixelColor(2, 2)
     assert colour.blue() > colour.red() + 20
     w.close()
+
+
+def test_program_icon_changes_window_and_menu_and_resets(qapp):
+    from pathlib import Path
+
+    from farlands.ui.main_window import MainWindow
+    from farlands.utils import paths
+
+    # The user's copies must cover every size the package installs, or the menu keeps the old icon.
+    shipped = {int(p.stem) for p in (Path(__file__).parent.parent / "packaging/icons").glob("*.png")}
+    assert shipped == set(textures.ICON_SIZES)
+    w = MainWindow(config.Settings())
+    tab = AppearanceTab()
+    tab.set_image("icon", picture("#ff0000", 40, 20))
+    w._apply_appearance(tab)
+    shown = w.windowIcon().pixmap(64, 64).toImage()
+    middle = shown.pixelColor(shown.width() // 2, shown.height() // 2)
+    assert middle.name() == "#ff0000" and shown.pixelColor(1, 1).alpha() == 0  # not stretched
+    files = list(paths.user_icons_dir().rglob("io.farlands.Launcher.png"))
+    assert {QImage(str(f)).width() for f in files} == shipped
+    tab.set_image("icon", None)
+    w._apply_appearance(tab)
+    assert not list(paths.user_icons_dir().rglob("*.png"))
+    w.close()

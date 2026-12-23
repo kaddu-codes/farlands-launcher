@@ -53,7 +53,7 @@ them again.
   older versions the community changelog from the [Minecraft Wiki](https://minecraft.wiki/),
   marked as unofficial and credited (CC BY-NC-SA 3.0, fetched and cached on your computer,
   not included in this repository).
-- **Your own look:** pick your own images for the background, bottom bar and logo.
+- **Your own look:** pick your own images for the background, bottom bar, logo and program icon.
 - Simple skin upload, a log viewer, and it keeps working offline where sign-in allows it.
 
 ## Requirements

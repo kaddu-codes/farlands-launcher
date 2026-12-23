@@ -1,4 +1,4 @@
-"""The launcher's stone, dirt and logo: Farlands' own artwork, or the player's.
+"""The launcher's stone, dirt, logo and icon: Farlands' own artwork, or the player's.
 
 Farlands' artwork is CC BY 4.0 (see resources/LICENSE-assets). Images the player chose
 are copied to ``<config>/textures/``, so they keep working when the original is moved or deleted.
@@ -11,13 +11,15 @@ from functools import cache
 from pathlib import Path
 
 from PySide6.QtCore import QRect, QSaveFile, Qt
-from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
 
+from farlands import APP_ID
 from farlands.utils import paths
 
 RESOURCES = Path(__file__).resolve().parent.parent / "resources"
 TEXTURES = RESOURCES / "textures"
-FILES = {"stone": "stone.png", "dirt": "dirt.png", "logo": "fl_launcher.png"}
+FILES = {"stone": "stone.png", "dirt": "dirt.png", "logo": "fl_launcher.png", "icon": "icon.png"}
+ICON_SIZES = (16, 24, 32, 48, 64, 96, 128, 256, 512)  # as installed by the package
 TILE = 48  # on-screen size of one block
 LOGO_MAX_WIDTH = 330
 
@@ -51,7 +53,41 @@ def set_custom(name: str, chosen: QImage | None) -> None:
         handle = QSaveFile(str(target))  # the old image stays if writing fails
         if not (handle.open(QSaveFile.OpenModeFlag.WriteOnly) and chosen.save(handle, "PNG") and handle.commit()):
             raise OSError(f"{paths.display(target)} could not be written ({handle.errorString()})")
+    if name == "icon":
+        _set_menu_icon(chosen)
     reload()
+
+
+def _set_menu_icon(chosen: QImage | None) -> None:
+    """The app menu reads icon files, not our window: override them for this user only.
+
+    Every installed size is needed, because an exact size wins over the user's folder.
+    """
+    for size in ICON_SIZES:
+        target = paths.user_icons_dir() / f"{size}x{size}" / "apps" / f"{APP_ID}.png"
+        if chosen is None:
+            target.unlink(missing_ok=True)
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not square(chosen, size).save(str(target), "PNG"):
+            raise OSError(f"{paths.display(target)} could not be written")
+
+
+def square(source: QImage, size: int) -> QImage:
+    """*source* centred on a transparent square; small pixel art keeps its sharp pixels."""
+    grow = max(source.width(), source.height()) < size
+    fitted = source.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                           Qt.TransformationMode.FastTransformation if grow else Qt.TransformationMode.SmoothTransformation)
+    out = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
+    out.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(out)
+    painter.drawImage((size - fitted.width()) // 2, (size - fitted.height()) // 2, fitted)
+    painter.end()
+    return out
+
+
+def window_icon() -> QIcon:
+    return QIcon(QPixmap.fromImage(square(image("icon"), 256)))
 
 
 def reload() -> None:

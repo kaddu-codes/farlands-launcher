@@ -84,6 +84,7 @@ def isolated_dirs(monkeypatch, tmp_path):
     """Tests never touch the real ~/.config, ~/.local/state or ~/.minecraft."""
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.delenv("FARLANDS_SAMPLE_DATA", raising=False)
     from farlands.ui import textures

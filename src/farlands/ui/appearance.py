@@ -1,4 +1,4 @@
-"""Options → Appearance: pick image files for the background, bottom bar and logo."""
+"""Options → Appearance: pick image files for the background, bottom bar, logo and icon."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QFileDialog, QGridLayout, QGroupBox, QLabel, QPush
 
 from farlands.ui import textures
 
-PARTS = {"stone": "Background", "dirt": "Bottom bar", "logo": "Logo"}
+PARTS = {"stone": "Background", "dirt": "Bottom bar", "logo": "Logo", "icon": "Program icon"}
 
 
 class AppearanceTab(QWidget):
@@ -53,7 +53,9 @@ class AppearanceTab(QWidget):
             self.message.setText("Farlands cannot read this image. Try a PNG file.")
         else:
             self.set_image(name, image)
-            self.message.setText("Press OK to use this image.")
+            self.message.setText("Press OK to use this image." if name != "icon" else
+                                 "Press OK to use this icon. The app menu may show it only after you "
+                                 "log in again.")
 
     def set_image(self, name: str, image: QImage | None) -> None:
         self.pending[name] = image
@@ -65,7 +67,7 @@ class AppearanceTab(QWidget):
             image = self.pending[name] if custom else textures.default_image(name)
         else:
             custom, image = textures.is_custom(name), textures.image(name)
-        pixmap = QPixmap.fromImage(image) if name == "logo" else textures.as_tile(image)
+        pixmap = QPixmap.fromImage(image) if name in ("logo", "icon") else textures.as_tile(image)
         self.previews[name].setPixmap(pixmap.scaled(180, 48, Qt.AspectRatioMode.KeepAspectRatio,
                                                     Qt.TransformationMode.SmoothTransformation))
         self.reset_buttons[name].setEnabled(custom)

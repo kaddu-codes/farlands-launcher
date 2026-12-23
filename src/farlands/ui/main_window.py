@@ -12,7 +12,7 @@ import logging
 import os
 
 from PySide6.QtCore import QByteArray, QRect, QSize, Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QDesktopServices, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -146,7 +146,7 @@ class MainWindow(QMainWindow):
         self.sample_data = os.environ.get(SAMPLE_ENV) == "1"
         self.setWindowTitle(APP_NAME)
         # Sent with the window: the desktop may not know our menu entry (yet).
-        self.setWindowIcon(QIcon(str(textures.TEXTURES / "icon.png")))
+        self.setWindowIcon(textures.window_icon())
         self.setStyleSheet(STYLESHEET)
         self.setMinimumSize(760, 460)
         self.resize(960, 600)
@@ -777,6 +777,7 @@ class MainWindow(QMainWindow):
             self.set_status(f"Could not save the launcher images: {exc}")
             changed = True  # some may have been saved
         if changed:
+            self.setWindowIcon(textures.window_icon())
             if hasattr(self, "logo"):
                 self.logo.set_pixmap(textures.logo(56, self.devicePixelRatioF()))
             for panel in self.findChildren(TexturedPanel):

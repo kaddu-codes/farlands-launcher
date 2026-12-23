@@ -27,6 +27,11 @@ def state_dir() -> Path:
     return _xdg("XDG_STATE_HOME", ".local/state") / APP_DIR_NAME
 
 
+def user_icons_dir() -> Path:
+    """The user's own icon theme folder, which wins over the installed icons."""
+    return _xdg("XDG_DATA_HOME", ".local/share") / "icons" / "hicolor"
+
+
 def log_dir() -> Path:
     return state_dir() / "logs"
 
