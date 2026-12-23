@@ -27,13 +27,19 @@ def emit(**event) -> None:
         sys.stdout.flush()
 
 
-def _patch_timeouts(timeout=(10.0, 60.0)) -> None:
+def _patch_requests(timeout=(10.0, 30.0), waits=(1.0, 3.0, 6.0)) -> None:
+    """Give the library's downloads a timeout, and try again when a server does not answer."""
     import requests.sessions
 
     original = requests.sessions.Session.request
 
     def request(self, method, url, **kwargs):
         kwargs.setdefault("timeout", timeout)
+        for wait in waits:
+            try:
+                return original(self, method, url, **kwargs)
+            except (requests.ConnectionError, requests.Timeout):
+                time.sleep(wait)
         return original(self, method, url, **kwargs)
 
     requests.sessions.Session.request = request
@@ -85,7 +91,7 @@ def _provide_loader_jar(version_id: str, minecraft_dir: Path, mll_install, callb
 
 def main(argv: list[str]) -> int:
     version_id, minecraft_dir = argv[0], Path(argv[1])
-    _patch_timeouts()
+    _patch_requests()
     _reuse_existing_runtimes(minecraft_dir)
     import minecraft_launcher_lib.install as mll_install
 

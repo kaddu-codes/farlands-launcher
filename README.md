@@ -8,8 +8,8 @@
 
 Farlands is a free, open-source launcher for Minecraft: Java Edition that keeps your mods
 and settings apart for every version, without making you juggle 50 instances. And it's
-blazingly fast. It runs on Linux right now (Fedora KDE is my main target), and Windows
-support is planned.
+blazingly fast. It runs on Linux (Fedora KDE is my main target), and there is an
+experimental version for Windows.
 
 ![The Farlands Launcher window](docs/assets/screenshot.png)
 
@@ -66,30 +66,39 @@ them again.
 
 ## Requirements
 
-- Linux. Fedora KDE is the primary target.
+- Linux (Fedora KDE is the primary target) or, experimentally, Windows 10 and 11.
 - Python 3.10 or newer. Development uses 3.15.
 - PySide6, minecraft-launcher-lib, keyring, psutil.
-- A Secret Service keyring, such as KWallet or GNOME Keyring.
+- On Linux, a Secret Service keyring, such as KWallet or GNOME Keyring, to stay signed in.
 - A Microsoft account that owns Minecraft: Java Edition.
 
-## Install on Fedora
+## Install
 
-Download the `.rpm` file from the [latest release](https://github.com/kaddu-codes/farlands-launcher/releases/latest), then
-open a terminal in your downloads folder:
+Download the file for your system from the [latest release](https://github.com/kaddu-codes/farlands-launcher/releases/latest).
+
+| System | File | Install |
+| --- | --- | --- |
+| Fedora 45 | `.rpm` | `sudo dnf install ./farlands-launcher-*.noarch.rpm` |
+| Debian 13 | `.deb` | `sudo apt install ./farlands-launcher_*_all.deb` |
+| Arch Linux | `.pkg.tar.zst` | `sudo pacman -U farlands-launcher-*-any.pkg.tar.zst` |
+| Other Linux (64-bit, glibc 2.34 or newer) | `.AppImage` | `chmod +x Farlands_Launcher-*.AppImage`, then open it |
+| Windows 10 and 11 (64-bit) | `-Windows-Setup.exe` | Open it. Or unpack `-Windows-portable.zip` and start `farlands.exe` |
+
+**Windows is new and experimental.** Installing the launcher and downloading a Minecraft
+version are tested automatically, but nobody has signed in and played on Windows yet. The
+program is not signed, so Windows may warn about an unknown publisher.
+
+`SHA256SUMS` in the release lists the checksum of every file.
+
+## Build the packages
+
+GitHub Actions builds and tests every package on each push
+([build.yml](.github/workflows/build.yml)). To build one yourself, run the matching script in
+[`packaging/`](packaging); each one says at the top what it needs. For example, on Fedora:
 
 ```bash
-sudo dnf install ./farlands-launcher-*.noarch.rpm
-```
-
-Farlands then appears in your application menu, and as `farlands` in a terminal. It was
-built and tested on Fedora 45.
-
-To build the package yourself:
-
-```bash
-sudo dnf install rpm-build python3-devel desktop-file-utils appstream
+sudo dnf install rpm-build python3-devel python3-requests desktop-file-utils appstream
 ./packaging/build-rpm.sh
-sudo dnf install ./dist/farlands-launcher-*.noarch.rpm
 ```
 
 ## Development

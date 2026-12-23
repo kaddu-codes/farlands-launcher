@@ -82,15 +82,16 @@
   <h1>Every version. One launcher.</h1>
   <p class="lead">Farlands Launcher is a free, open-source launcher for Minecraft: Java
   Edition that keeps your mods and settings apart for every version, without making you
-  juggle 50 instances. And it's blazingly fast. It runs on Linux right now, and Windows
-  support is planned.</p>
+  juggle 50 instances. And it's blazingly fast. It runs on Linux, and there is an
+  experimental version for Windows.</p>
 
   <img class="shot" src="assets/screenshot.png" width="1176" height="700"
        alt="The Farlands Launcher window: release notes, links and installation details above a dirt bar with the logo, installation and account fields, and the Options and Play buttons.">
   <p class="caption">The launcher window, modelled on the launcher from before Minecraft 1.6.</p>
 
+  <p class="note">For Fedora, Debian, Arch and other Linux systems (AppImage), and experimentally for Windows 10 and 11.</p>
   <div class="buttons">
-    <a class="button play" href="https://github.com/kaddu-codes/farlands-launcher/releases/latest">Download for Fedora</a>
+    <a class="button play" href="https://github.com/kaddu-codes/farlands-launcher/releases/latest">Download</a>
     <a class="button" href="https://github.com/kaddu-codes/farlands-launcher">Source code on GitHub</a>
     <a class="button" href="https://github.com/kaddu-codes/farlands-launcher/issues">Report a problem</a>
   </div>
@@ -159,9 +160,9 @@
     <li class="done">Separate mods, config, options and server list for each installation, switched crash-safely</li>
     <li class="done">Release notes on the notice board (official from Mojang, community changelogs from the Minecraft Wiki for older versions), profile backups, log viewer, offline use</li>
     <li class="done">Skin viewing and upload</li>
-    <li class="done">Fedora package (RPM) and the first release</li>
+    <li class="done">The first release, with packages for Fedora, Debian and Arch, and an AppImage</li>
     <li class="todo">Installing Fabric and other mod loaders from Farlands (existing installations are already found)</li>
-    <li class="todo">Windows support</li>
+    <li class="wip">Windows support (experimental: it installs and starts, but nobody has played on it yet)</li>
   </ul>
   <p class="note">Code and issues are on
   <a href="https://github.com/kaddu-codes/farlands-launcher">GitHub</a>.</p>
@@ -171,7 +172,7 @@
     <li>Farlands opens the Microsoft sign-in page in your own web browser. You type your password there, never into Farlands.</li>
     <li>Microsoft sends a one-time code back to a temporary address on your own computer (<code>http://localhost</code>), which only your computer can reach. Farlands checks that the code belongs to this sign-in attempt (OAuth 2.0 with PKCE and a <code>state</code> check).</li>
     <li>Farlands exchanges the code for tokens, then signs in to Xbox Live and to Minecraft Services, checks that you own Minecraft: Java Edition, and loads your player name and UUID.</li>
-    <li>The Microsoft refresh token is stored in your system keyring (for example KWallet or GNOME Keyring), so you stay signed in. It is never written to a plain file.</li>
+    <li>The Microsoft refresh token is stored in your system keyring (for example KWallet, GNOME Keyring or the Windows Credential Manager), so you stay signed in. It is never written to a plain file.</li>
   </ol>
 
   <h2 id="privacy">Privacy and your data</h2>
@@ -179,7 +180,7 @@
     <li><strong>No Farlands servers.</strong> Farlands talks only to Microsoft (sign-in), Xbox Live, Minecraft Services (profile and skins), Mojang's servers for downloads, skin images and release notes, and the Minecraft Wiki (changelogs for versions without official notes; no account data is sent there). It has no servers of its own, no analytics and no tracking.</li>
     <li><strong>Tokens stay on your computer,</strong> in the system keyring. If no keyring is available, sign-in works for that session only; nothing is saved in plain text.</li>
     <li><strong>Logs never contain tokens.</strong> Every log line is filtered to remove access tokens, refresh tokens and sign-in codes.</li>
-    <li><strong>Local settings</strong> (window size, selected installation, your player name for display, images you choose for the launcher) are stored in <code>~/.config/farlands/</code>. Installation records and caches are stored in <code>.minecraft/.farlands/</code>.</li>
+    <li><strong>Local settings</strong> (window size, selected installation, your player name for display, images you choose for the launcher) are stored in <code>~/.config/farlands/</code> (on Windows, <code>%APPDATA%\farlands</code>). Installation records and caches are stored in <code>.minecraft/.farlands/</code>.</li>
     <li><strong>Your game data is treated as valuable.</strong> Discovery only reads <code>.minecraft</code>; removing an installation from Farlands never deletes its files.</li>
     <li><strong>Signing out</strong> removes the stored token from the keyring.</li>
   </ul>

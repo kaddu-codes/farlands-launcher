@@ -54,3 +54,26 @@ def test_bundle_libraries_are_kept_from_other_programs(monkeypatch):
     assert os.environ["LD_LIBRARY_PATH"] == "/theirs"
     system.restore_library_path()
     assert "LD_LIBRARY_PATH" not in os.environ
+
+
+def test_downloads_are_tried_again_when_a_server_does_not_answer(monkeypatch):
+    import requests
+
+    from farlands.minecraft import install_worker
+
+    calls = []
+
+    def flaky(self, method, url, **kwargs):
+        calls.append(kwargs["timeout"])
+        if len(calls) < 3:
+            raise requests.ReadTimeout("no answer")
+        return "answer"
+
+    monkeypatch.setattr(requests.sessions.Session, "request", flaky)
+    install_worker._patch_requests(waits=(0, 0, 0))
+    assert requests.Session().get("https://example.invalid/") == "answer" and len(calls) == 3
+    monkeypatch.setattr(requests.sessions.Session, "request",
+                        lambda self, *a, **k: (_ for _ in ()).throw(requests.ConnectionError("down")))
+    install_worker._patch_requests(waits=(0, 0))
+    with pytest.raises(requests.ConnectionError):  # but not forever
+        requests.Session().get("https://example.invalid/")
