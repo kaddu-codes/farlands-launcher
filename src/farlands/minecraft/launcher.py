@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from farlands import APP_NAME, __version__
+from farlands.minecraft import old_assets
 from farlands.minecraft.installer import merged_version
 from farlands.utils import paths
 from farlands.utils.logging import redact, register_secret
@@ -65,6 +66,10 @@ def build_command(spec: LaunchSpec) -> list[str]:
     }
     command = mll_command.get_minecraft_command(spec.version_id, str(spec.minecraft_dir), options)
     data = merged_version(spec.version_id, spec.minecraft_dir)
+    if wanted := old_assets.folder(data, spec.minecraft_dir, spec.game_dir):
+        # The library always passes assets/virtual/legacy; before 1.6 it is resources/.
+        default = str(old_assets.virtual_dir(spec.minecraft_dir))
+        command = [str(wanted) if part == default else part for part in command]
     if spec.fullscreen and "arguments" in data:  # modern versions understand --fullscreen
         command.append("--fullscreen")
     return command

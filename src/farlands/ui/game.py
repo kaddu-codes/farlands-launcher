@@ -11,7 +11,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal
 
 from farlands import config
-from farlands.minecraft import installer, java, launcher
+from farlands.minecraft import installer, java, launcher, old_assets
 from farlands.minecraft.installations import Installation
 from farlands.profiles.mapping import ProfilePlan
 from farlands.profiles.switching import Inheritance, ProfileError, ProfileManager
@@ -132,6 +132,8 @@ class GameController(QObject):
                 _refuse_if_running(game_dir)
             if plan is not None:
                 _prepare_profile(manager, plan, progress)
+            old_assets.prepare(installer.merged_version(inst.version_id, minecraft_dir),
+                               minecraft_dir, game_dir, progress)
             result = launcher.run(spec, command, paths.game_data_dir(minecraft_dir) / "logs",
                                   on_started=lambda pid: worker.signals.progress.emit(f"\x01{pid}"))
             if plan is not None:
