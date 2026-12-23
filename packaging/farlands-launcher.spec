@@ -13,6 +13,7 @@ Source1:        minecraft_launcher_lib-%{mll_version}.tar.gz
 BuildArch:      noarch
 
 BuildRequires:  python3-devel
+BuildRequires:  python3-requests
 BuildRequires:  desktop-file-utils
 BuildRequires:  appstream
 Requires:       python3 >= 3.10

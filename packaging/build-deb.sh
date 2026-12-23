@@ -23,7 +23,7 @@ Package: farlands-launcher
 Version: $version-1
 Architecture: all
 Maintainer: Kaddu <contactfarlandslauncher@proton.me>
-Section: games
+Section: utils
 Priority: optional
 Homepage: https://github.com/kaddu-codes/farlands-launcher
 Installed-Size: $(du -sk "$root/usr" | cut -f1)

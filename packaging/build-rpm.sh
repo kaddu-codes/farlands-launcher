@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the Fedora package from the last commit into dist/.
-# Needs: sudo dnf install git rpm-build python3-devel desktop-file-utils appstream
+# Needs: sudo dnf install git rpm-build python3-devel python3-requests desktop-file-utils appstream
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . packaging/common.sh
