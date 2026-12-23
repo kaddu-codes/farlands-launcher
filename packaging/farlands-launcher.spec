@@ -21,6 +21,8 @@ Requires:       python3-keyring >= 25
 Requires:       python3-psutil >= 6
 Requires:       python3-requests >= 2.31
 Requires:       hicolor-icon-theme
+# SVG images for the launcher's own look.
+Requires:       qt6-qtsvg
 # Not packaged in Fedora.
 Provides:       bundled(python3dist(minecraft-launcher-lib)) = %{mll_version}
 

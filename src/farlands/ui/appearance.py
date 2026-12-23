@@ -45,12 +45,12 @@ class AppearanceTab(QWidget):
 
     def _choose(self, name: str) -> None:
         path, _ = QFileDialog.getOpenFileName(self, f"Choose an image: {PARTS[name]}", str(Path.home()),
-                                              "Images (*.png *.jpg *.jpeg *.webp *.bmp)")
+                                              "Images (*.png *.svg *.ico *.jpg *.jpeg *.webp *.bmp)")
         if not path:
             return
-        image = QImage(path)
+        image = textures.read_file(path)
         if image.isNull():
-            self.message.setText("Farlands cannot read this image. Try a PNG file.")
+            self.message.setText("Farlands cannot read this image. Try a PNG, SVG or ICO file.")
         else:
             self.set_image(name, image)
             self.message.setText("Press OK to use this image." if name != "icon" else

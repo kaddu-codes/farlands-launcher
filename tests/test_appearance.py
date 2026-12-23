@@ -108,3 +108,35 @@ def test_custom_logo_fills_the_room_without_its_empty_borders(qapp):
     assert textures.logo().height() == 84
     empty = picture(QColor(0, 0, 0, 0))
     assert textures.trimmed(empty).size() == empty.size()
+
+
+def test_svg_and_ico_files(qapp, tmp_path):
+    import struct
+
+    from PySide6.QtCore import QBuffer, QIODevice
+
+    svg = tmp_path / "icon.svg"
+    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" viewBox="0 0 16 8">'
+                   '<rect width="16" height="8" fill="#ff0000"/></svg>')
+    image = textures.read_file(str(svg))
+    assert (image.width(), image.height()) == (1024, 512)  # drawn large, not enlarged
+    assert image.pixelColor(500, 250).name() == "#ff0000"
+
+    def png(size, colour):
+        buffer = QBuffer()
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        picture(colour, size).save(buffer, "PNG")
+        return bytes(buffer.data())
+
+    parts = [(16, png(16, "#00ff00")), (64, png(64, "#0000ff")), (32, png(32, "#00ff00"))]
+    head, body, offset = struct.pack("<HHH", 0, 1, len(parts)), b"", 6 + 16 * len(parts)
+    for size, data in parts:
+        head += struct.pack("<BBBBHHII", size, size, 0, 0, 1, 32, len(data), offset + len(body))
+        body += data
+    ico = tmp_path / "icon.ico"
+    ico.write_bytes(head + body)
+    image = textures.read_file(str(ico))
+    assert image.width() == 64 and image.pixelColor(5, 5).name() == "#0000ff"
+    broken = tmp_path / "broken.svg"
+    broken.write_text("not an image")
+    assert textures.read_file(str(broken)).isNull()

@@ -11,7 +11,7 @@ from functools import cache
 from pathlib import Path
 
 from PySide6.QtCore import QRect, QSaveFile, QSize, Qt
-from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap, QTransform
+from PySide6.QtGui import QIcon, QImage, QImageReader, QPainter, QPixmap, QTransform
 
 from farlands import APP_ID
 from farlands.utils import paths
@@ -121,6 +121,26 @@ def darkness(name: str, minimum: int) -> int:
     light = sum(small.pixelColor(x, y).lightness() for x in range(16) for y in range(16)) / 256
     brightest = 42  # a little above what Farlands' own stone and dirt come out at
     return max(minimum, min(235, round(255 * (1 - brightest / light)))) if light > brightest else minimum
+
+
+def read_file(path: str) -> QImage:
+    """An image file at its best size; a null image if it cannot be read."""
+    reader = QImageReader(path)
+    reader.setDecideFormatFromContent(True)
+    if bytes(reader.format()) in (b"svg", b"svgz"):  # no fixed size: draw it large
+        size = reader.size()
+        if size.isEmpty():
+            size = QSize(1, 1)
+        reader.setScaledSize(size.scaled(1024, 1024, Qt.AspectRatioMode.KeepAspectRatio))
+        return reader.read()
+    best = reader.read()
+    if bytes(reader.format()) == b"ico":  # several sizes in one file: take the largest
+        for number in range(1, reader.imageCount()):
+            if reader.jumpToImage(number):
+                other = reader.read()
+                if other.width() > best.width():
+                    best = other
+    return best
 
 
 def trimmed(source: QImage) -> QImage:
