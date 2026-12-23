@@ -184,7 +184,7 @@ def mc_window(qapp, no_network, tmp_path):
 def test_installations_listed_and_selection_remembered(mc_window):
     w, mc = mc_window
     texts = [w.version_combo.itemText(i) for i in range(w.version_combo.count())]
-    assert "Release 26.4.1" in texts and texts[-1] == "Browse all versions…"
+    assert "Release 26.4.1" in texts and texts[-1] == "Add version…"
     assert any("(unrecognised)" in t for t in texts)
     assert not any("1.19.4" in t for t in texts)  # metadata-only versions stay in the browser
     assert w.library.show_version("1.19.4") == "v:1.19.4"
@@ -336,3 +336,79 @@ def test_bottom_bar_never_overlaps_at_minimum_size(qapp, no_network):
             for j in range(i + 1, len(rects)):
                 assert not a.intersects(rects[j]), (width, widgets[i], widgets[j])
     w.close()
+
+
+def test_first_start_selects_an_installation_and_offers_versions(qapp, no_network, tmp_path, monkeypatch):
+    import fake_minecraft
+
+    from farlands.ui import main_window
+
+    w = MainWindow(config.Settings(game_dir=str(fake_minecraft.make(tmp_path / ".minecraft"))))
+    assert not w.add_button.isEnabled()  # nothing to list before the scan
+    w.library.start()
+    assert wait_until(lambda: w.library.loaded)
+    assert w.current_installation() is not None  # not the separator before "Add version…"
+    assert w.edit_button.isEnabled() and w.add_button.isEnabled()
+    opened = []
+    monkeypatch.setattr(main_window.VersionBrowser, "exec", lambda self: opened.append(self) or 0)
+    w.add_button.click()
+    assert len(opened) == 1
+    w.close()
+
+
+def test_bottom_bar_follows_the_old_launcher(qapp):
+    """Logo left, form right, two equal buttons beside its rows, links underneath."""
+    w = MainWindow(config.Settings())
+    w.show()
+    qapp.processEvents()
+
+    def rect(widget):
+        return widget.rect().translated(widget.mapTo(w, widget.rect().topLeft()))
+
+    combo, name = rect(w.version_combo), rect(w.account_name.parentWidget())
+    options, play = rect(w.settings_button), rect(w.play_button)
+    assert options.size() == play.size() and options.left() == play.left()
+    assert (combo.top(), name.top()) == (options.top(), play.top()) and combo.left() == name.left()
+    assert rect(w.logo).right() < combo.left() < combo.right() < options.left()
+    for link in (w.add_button, w.edit_button, w.skin_button, w.sign_in_button):
+        assert rect(link).top() > play.bottom()
+    w.close()
+
+
+def test_edge_scroll_bar_moves_the_notice(qapp):
+    w = MainWindow(config.Settings())
+    w.show()
+    w.notice_text.setHtml("<p>line</p>" * 200)
+    qapp.processEvents()
+    inner = w.notice_text.verticalScrollBar()
+    assert w.notice_scroll.maximum() == inner.maximum() > 0
+    w.notice_scroll.setValue(100)
+    assert inner.value() == 100
+    inner.setValue(50)
+    assert w.notice_scroll.value() == 50
+    w.notice_text.setHtml("<p>short</p>")
+    qapp.processEvents()
+    assert not w.notice_scroll.isVisible()
+    w.close()
+
+
+def test_every_dialog_shares_the_launcher_style():
+    import ast
+    from pathlib import Path
+
+    import farlands.ui
+
+    for path in Path(farlands.ui.__file__).parent.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ClassDef) and node.name != "ClassicDialog":
+                assert "QDialog" not in [getattr(b, "id", None) for b in node.bases], f"{path.name}: {node.name}"
+
+
+def test_style_sheet_icons_exist():
+    import re
+    from pathlib import Path
+
+    from farlands.ui.style import STYLESHEET
+
+    icons = re.findall(r'url\("([^"]+)"\)', STYLESHEET)
+    assert icons and all(Path(icon).is_file() for icon in icons)

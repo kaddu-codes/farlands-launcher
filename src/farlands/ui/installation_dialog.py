@@ -7,7 +7,6 @@ from pathlib import Path
 
 from PySide6.QtWidgets import (
     QCheckBox,
-    QDialog,
     QDialogButtonBox,
     QFileDialog,
     QFormLayout,
@@ -22,6 +21,8 @@ from PySide6.QtWidgets import (
 
 from farlands.minecraft.installations import Installation
 from farlands.minecraft.versions import TYPE_LABELS
+from farlands.ui.classic import ClassicDialog
+from farlands.utils import paths
 
 
 def describe(inst: Installation, minecraft_dir: Path | None = None) -> list[tuple[str, str]]:
@@ -58,7 +59,7 @@ def describe(inst: Installation, minecraft_dir: Path | None = None) -> list[tupl
     return rows
 
 
-class InstallationDialog(QDialog):
+class InstallationDialog(ClassicDialog):
     """``result_action`` is "save", "remove", "verify", "repair", "backup" or None."""
 
     def __init__(self, inst: Installation, shared_dir: Path, new: bool = False,
@@ -134,7 +135,7 @@ class InstallationDialog(QDialog):
         return self._game_dir
 
     def _refresh(self) -> None:
-        self.dir_label.setText(self._game_dir or f"Shared: {self.shared_dir}")
+        self.dir_label.setText(self._game_dir or f"Shared: {paths.display(self.shared_dir)}")
 
     def _browse(self) -> None:
         chosen = QFileDialog.getExistingDirectory(self, "Game directory for this installation",

@@ -87,6 +87,9 @@ def test_profile_mode_skips_the_question(qapp, no_network, tmp_path):
     beta = w.library.find("v:b1.7.3")
     plan = w.profile_plan(beta)  # would raise/hang if a dialog were shown offscreen? exec is modal
     assert plan == ProfilePlan("vanilla-b1.7.3", plan.meta, inheritance=Inheritance(source="vanilla-26.4.1"))
+    # Beta can't read controls saved by 1.13+: the server list is copied, options are not.
+    (mc / "options.txt").write_text("key_key.forward:key.keyboard.w\n")
+    assert w.profile_plan(beta).inheritance == Inheritance(source="vanilla-26.4.1", options=False)
     w.settings.new_profile_mode = "defaults"
     assert w.profile_plan(beta).inheritance == Inheritance(source=None)
     w.close()

@@ -2,7 +2,7 @@
 
 Layout follows the classic launcher: a news area (here: the notice board plus an
 installation sidebar) over a textured bottom bar with the logo, the installation and
-account fields, and the Settings / Play buttons.
+account fields, and the Options / Play buttons.
 """
 
 from __future__ import annotations
@@ -12,17 +12,20 @@ import logging
 import os
 
 from PySide6.QtCore import QByteArray, QRect, QSize, Qt, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPixmap
+from PySide6.QtGui import QDesktopServices, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QMessageBox,
+    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QMainWindow,
     QProgressBar,
     QPushButton,
+    QScrollArea,
+    QScrollBar,
     QSizePolicy,
     QTextBrowser,
     QVBoxLayout,
@@ -32,25 +35,35 @@ from PySide6.QtWidgets import (
 from farlands import APP_NAME, CONTACT_EMAIL, DISCLAIMER, config
 from farlands.ui import textures
 from farlands.minecraft import installations
-from farlands.profiles.mapping import ProfilePlan, profile_id, profile_meta, uses_shared_dir
+from farlands.profiles.mapping import (
+    ProfilePlan,
+    needs_numeric_keys,
+    profile_id,
+    profile_meta,
+    uses_shared_dir,
+)
 from farlands.profiles.switching import Inheritance, ProfileError, ProfileManager
 from farlands.services.workers import Worker, submit
 from farlands.ui.account import AccountController, AccountState
+from farlands.ui.classic import TexturedPanel
 from farlands.ui.game import GameController, GameState
 from farlands.ui.installation_dialog import InstallationDialog, describe
 from farlands.ui.library import LibraryController
 from farlands.ui.notice import NoticeController
 from farlands.ui.version_browser import VersionBrowser
 from farlands.ui.settings_dialog import SettingsDialog
-from farlands.ui.style import LINK, STYLESHEET
+from farlands.ui.style import LINK, STYLESHEET, TEXT
 from farlands.ui.wordmark import Wordmark
 from farlands.utils import paths
 
 log = logging.getLogger(__name__)
 
 REPO_URL = "https://github.com/kaddu-codes/farlands-launcher"
-LINKS = [
+OFFICIAL_LINKS = [
+    ("Minecraft.net", "https://www.minecraft.net/"),
     ("Minecraft Help Center", "https://help.minecraft.net/"),
+]
+FARLANDS_LINKS = [
     ("Farlands on GitHub", REPO_URL),
     ("Report a problem", f"{REPO_URL}/issues"),
     ("Contact", f"mailto:{CONTACT_EMAIL}"),
@@ -120,26 +133,6 @@ class LogoLabel(QWidget):
         p.end()
 
 
-class TexturedPanel(QWidget):
-    """Tiles one of Farlands' textures, optionally darkened for readable text."""
-
-    def __init__(self, texture: str, darken: int = 0, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self._tile = textures.tile(texture)
-        self._darken = darken  # 0–255 alpha of a black overlay
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
-
-    def paintEvent(self, _event) -> None:  # noqa: N802
-        p = QPainter(self)
-        if self._tile.isNull():
-            p.fillRect(self.rect(), QColor("#2b2b2b"))
-        else:
-            p.drawTiledPixmap(self.rect(), self._tile)
-        if self._darken:
-            p.fillRect(self.rect(), QColor(0, 0, 0, self._darken))
-        p.end()
-
-
 class MainWindow(QMainWindow):
     def __init__(self, settings: config.Settings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -162,6 +155,8 @@ class MainWindow(QMainWindow):
         self.library = LibraryController(settings.minecraft_dir(), self)
         self.library.changed.connect(self._on_installations)
         self.library.status.connect(self.set_status)
+        self._keep_status = False  # an important message is showing
+        self.library.routine_status.connect(self._set_routine_status)
 
         self.notice = NoticeController(settings.minecraft_dir(), self)
         self.notice.html_changed.connect(self.notice_text.setHtml)
@@ -180,6 +175,7 @@ class MainWindow(QMainWindow):
         self.account = AccountController(settings, self)
         self.account.changed.connect(self._on_account_changed)
         self.account.status.connect(self.set_status)
+        self.account.routine_status.connect(self._set_routine_status)
         self.account.open_url.connect(self._open_url)
         self._on_account_changed(
             AccountState.SIGNED_OUT if not settings.account_name else AccountState.CHECKING,
@@ -197,14 +193,15 @@ class MainWindow(QMainWindow):
     def _build_news_area(self) -> QWidget:
         area = TexturedPanel("stone", darken=110)
         row = QHBoxLayout(area)
-        row.setContentsMargins(22, 14, 22, 14)
+        row.setContentsMargins(14, 0, 0, 0)
         row.setSpacing(24)
 
         self.notice_text = QTextBrowser(objectName="noticeText")
         self.notice_text.setOpenLinks(False)
+        self.notice_text.document().setDocumentMargin(14)
         self.notice_text.viewport().setAutoFillBackground(False)
         self.notice_text.document().setDefaultStyleSheet(
-            f"h1 {{ color: {LINK}; font-size: 20pt; text-decoration: underline; }}"
+            f"h1 {{ color: {LINK}; font-size: 17pt; font-weight: 600; text-decoration: underline; }}"
             f"a {{ color: {LINK}; }}"
         )
         self.notice_text.setHtml(SAMPLE_NOTICE if self.sample_data else EMPTY_NOTICE)
@@ -215,13 +212,41 @@ class MainWindow(QMainWindow):
         self.sidebar.setOpenExternalLinks(True)
         self.sidebar.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.sidebar.setWordWrap(True)
-        self.sidebar.setMinimumWidth(220)
-        self.sidebar.setMaximumWidth(280)
-        row.addWidget(self.sidebar, 1)
+        side = QWidget()
+        side.setMinimumWidth(220)
+        side.setMaximumWidth(270)
+        column = QVBoxLayout(side)
+        column.setContentsMargins(0, 14, 0, 8)
+        column.setSpacing(6)
+        scroll = QScrollArea(objectName="sidebarScroll")  # small windows: nothing is cut off
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.viewport().setAutoFillBackground(False)
+        scroll.setWidget(self.sidebar)
+        column.addWidget(scroll, 1)
+        row.addWidget(side, 1)
+
+        # One scroll bar at the window's edge, as the old launcher had.
+        self.notice_text.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        inner = self.notice_text.verticalScrollBar()
+        self.notice_scroll = QScrollBar(Qt.Orientation.Vertical)
+
+        def follow(_low: int = 0, _high: int = 0) -> None:
+            self.notice_scroll.setPageStep(inner.pageStep())
+            self.notice_scroll.setSingleStep(inner.singleStep())
+            self.notice_scroll.setRange(inner.minimum(), inner.maximum())
+            self.notice_scroll.setValue(inner.value())
+            self.notice_scroll.setVisible(inner.maximum() > inner.minimum())
+
+        inner.rangeChanged.connect(follow)
+        inner.valueChanged.connect(self.notice_scroll.setValue)
+        self.notice_scroll.valueChanged.connect(inner.setValue)
+        row.addWidget(self.notice_scroll)
+        follow()
         return area
 
     def _update_sidebar(self) -> None:
-        head = "font-size:15pt; font-weight:bold; color:#ffffff"
+        head = f"font-size:13pt; font-weight:600; color:{TEXT}"
         inst = self.current_installation()
         if self.sample_data and inst is None:
             install = "SAMPLE · Release 26.4.1<br>SAMPLE · Vanilla<br>SAMPLE · never played"
@@ -234,13 +259,16 @@ class MainWindow(QMainWindow):
             )
         own_dir = inst.record.game_dir if inst and inst.record and inst.record.game_dir else None
         game_dir = html.escape(paths.display(own_dir or self.settings.minecraft_dir()))
-        links = "<br>".join(
-            f"<a style='color:{LINK}' href='{url}'>{html.escape(text)}</a>" for text, url in LINKS
-        )
+
+        def links(entries: list[tuple[str, str]]) -> str:
+            return "<br>".join(f"<a style='color:{LINK}' href='{url}'>{html.escape(text)}</a>"
+                               for text, url in entries)
+
         self.sidebar.setText(
+            f"<p style='{head}'>Official links:</p><p>{links(OFFICIAL_LINKS)}</p>"
+            f"<p style='{head}'>Farlands links:</p><p>{links(FARLANDS_LINKS)}</p>"
             f"<p style='{head}'>Installation:</p><p>{install}</p>"
             f"<p style='{head}'>Game directory:</p><p>{game_dir}</p>"
-            f"<p style='{head}'>Links:</p><p>{links}</p>"
         )
         self._update_notice(inst)
 
@@ -266,13 +294,13 @@ class MainWindow(QMainWindow):
             QDesktopServices.openUrl(url)
 
     def _build_bottom_bar(self) -> QWidget:
-        bar = TexturedPanel("dirt", darken=40)
+        """Like the launcher before 1.6: logo, a two-row form, two buttons, links below."""
+        bar = TexturedPanel("dirt", darken=130)
         bar.setObjectName("bottomBar")
         row = QHBoxLayout(bar)
-        row.setContentsMargins(22, 12, 22, 12)
-        row.setSpacing(16)
-
-        logo = textures.logo(64, self.devicePixelRatioF())
+        row.setContentsMargins(30, 14, 30, 10)
+        row.setSpacing(24)
+        logo = textures.logo(56, self.devicePixelRatioF())
         if logo.isNull():
             row.addWidget(Wordmark(pixel=5), 0, Qt.AlignmentFlag.AlignVCenter)
         else:
@@ -282,12 +310,53 @@ class MainWindow(QMainWindow):
             row.addWidget(self.logo, 1, Qt.AlignmentFlag.AlignVCenter)
 
         grid = QGridLayout()
-        grid.setHorizontalSpacing(16)
+        grid.setHorizontalSpacing(10)
         grid.setVerticalSpacing(8)
         right = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-
         grid.addWidget(QLabel("Installation:", objectName="fieldLabel"), 0, 0, right)
+        grid.addWidget(self._build_version_combo(), 0, 1)
+        grid.addWidget(QLabel("Account:", objectName="fieldLabel"), 1, 0, right)
+        grid.addWidget(self._build_account_field(), 1, 1)
+
+        self.settings_button = QPushButton("Options")
+        self.settings_button.clicked.connect(self.open_settings)
+        self.play_button = QPushButton("Play", objectName="playButton")
+        self.play_button.setEnabled(False)
+        self.play_button.clicked.connect(self._on_play)
+        for line, button in enumerate((self.settings_button, self.play_button)):
+            button.setFixedSize(110, 28)
+            grid.addWidget(button, line, 3)
+        grid.setColumnMinimumWidth(2, 8)
+
+        self.add_button = self._link_button("Add version…", self.browse_versions)
+        self.add_button.setToolTip("Choose from every Minecraft version and install it.")
+        self.edit_button = self._link_button("Edit…", self.edit_installation)
+        self.edit_button.setToolTip("Name, game directory, favourite, verify and repair for this installation.")
+        self.skin_button = self._link_button("Skin…", self.open_skins)
+        for button in (self.add_button, self.edit_button, self.skin_button):
+            button.setEnabled(False)
+        links = QHBoxLayout()
+        links.setSpacing(16)
+        for button in (self.add_button, self.edit_button, self.skin_button):
+            links.addWidget(button)
+        links.addStretch(1)
+        grid.addLayout(links, 2, 1)
+        self.sign_in_button = self._link_button("Sign in", self._on_sign_in_clicked)
+        grid.addWidget(self.sign_in_button, 2, 3, Qt.AlignmentFlag.AlignHCenter)
+        row.addLayout(grid)
+        self._populating = False
+        return bar
+
+    @staticmethod
+    def _link_button(text: str, slot) -> QPushButton:
+        button = QPushButton(text, objectName="linkButton")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.clicked.connect(slot)
+        return button
+
+    def _build_version_combo(self) -> QComboBox:
         self.version_combo = QComboBox()
+        self.version_combo.setFixedSize(250, 28)  # long names must not widen the bar
         if self.sample_data:
             self.version_combo.addItems(SAMPLE_INSTALLATIONS)
             self.version_combo.setToolTip("Sample entries for layout testing only.")
@@ -299,50 +368,21 @@ class MainWindow(QMainWindow):
                 self.version_combo.setPlaceholderText("Looking for installations")
             self.version_combo.setEnabled(False)
         self.version_combo.currentIndexChanged.connect(self._on_combo_changed)
-        self.edit_button = QPushButton("Edit")
-        self.edit_button.setToolTip("Name, game directory and favourite for this installation.")
-        self.edit_button.setEnabled(False)
-        self.edit_button.clicked.connect(self.edit_installation)
-        combo_row = QHBoxLayout()
-        combo_row.setSpacing(10)
-        combo_row.addWidget(self.version_combo, 1)
-        combo_row.addWidget(self.edit_button)
-        grid.addLayout(combo_row, 0, 1)
+        return self.version_combo
 
-        grid.addWidget(QLabel("Account:", objectName="fieldLabel"), 1, 0, right)
+    def _build_account_field(self) -> QWidget:
+        """The old user name box; it also says why an account is not ready to play."""
+        field = QFrame(objectName="accountField")
+        field.setFixedSize(250, 28)
+        row = QHBoxLayout(field)
+        row.setContentsMargins(6, 0, 6, 0)
+        row.setSpacing(8)
         self.account_name = QLabel(objectName="accountName")
-        grid.addWidget(self.account_name, 1, 1)
-
-        self.account_detail = QLabel(objectName="accountDetail")
-        self.account_detail.setWordWrap(True)
-        self.account_detail.setMaximumWidth(250)
-        self.account_detail.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
-        account_row = QHBoxLayout()
-        account_row.setSpacing(10)
-        self.sign_in_button = QPushButton("Sign in")
-        self.sign_in_button.clicked.connect(self._on_sign_in_clicked)
-        self.skin_button = QPushButton("Skin")
-        self.skin_button.setEnabled(False)
-        self.skin_button.clicked.connect(self.open_skins)
-        account_row.addWidget(self.account_detail, 1)
-        account_row.addWidget(self.sign_in_button)
-        account_row.addWidget(self.skin_button)
-        grid.addLayout(account_row, 2, 0, 1, 2)
-
-        self.settings_button = QPushButton("Settings")
-        self.settings_button.clicked.connect(self.open_settings)
-        self.play_button = QPushButton("Play", objectName="playButton")
-        self.play_button.setEnabled(False)
-        self.play_button.clicked.connect(self._on_play)
-        self._populating = False
-        for button in (self.settings_button, self.play_button):
-            button.setMinimumWidth(110)
-            button.setMaximumWidth(150)
-            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        grid.addWidget(self.settings_button, 0, 2)
-        grid.addWidget(self.play_button, 1, 2, 2, 1, Qt.AlignmentFlag.AlignTop)
-        row.addLayout(grid)
-        return bar
+        self.account_detail = ElidedLabel(objectName="accountDetail")
+        self.account_detail.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        row.addWidget(self.account_name)
+        row.addWidget(self.account_detail, 1)
+        return field
 
     def _build_status_strip(self) -> QWidget:
         strip = QWidget(objectName="statusStrip")
@@ -389,9 +429,11 @@ class MainWindow(QMainWindow):
     def _on_recovered(self, report, exc: BaseException | None = None) -> None:
         if report is not None and report.action in ("undone", "completed"):
             self.set_status(report.message)
+            self._keep_status = True
             return
         message = report.message if report is not None else f"{type(exc).__name__}: {exc}"
         self.set_status("Profile switching needs your attention.")
+        self._keep_status = True
         QMessageBox.warning(self, "Profiles", "Farlands was interrupted while switching profiles and "
                             "could not finish safely on its own:\n\n" + message +
                             "\n\nNo files were deleted. Profile switching is paused until this is "
@@ -422,8 +464,9 @@ class MainWindow(QMainWindow):
                 text += "  (incomplete)"
             self.version_combo.addItem(text, inst.key)
         self.version_combo.insertSeparator(self.version_combo.count())
-        self.version_combo.addItem("Browse all versions…", BROWSE)
-        index = self.version_combo.findData(wanted)
+        self.version_combo.addItem("Add version…", BROWSE)
+        # findData(None) would find the separator, which has no data.
+        index = self.version_combo.findData(wanted) if wanted else -1
         self.version_combo.setCurrentIndex(index if index >= 0 else (0 if items else -1))
         self.version_combo.setEnabled(True)
         self._populating = False
@@ -489,7 +532,12 @@ class MainWindow(QMainWindow):
             self.library.update(inst, dialog.name, dialog.game_dir, dialog.favourite.isChecked())
             self.select_installation(inst.key)
 
+    def _set_routine_status(self, message: str, busy: bool) -> None:
+        if not self._keep_status:
+            self.set_status(message, busy)
+
     def set_status(self, message: str, busy: bool = False) -> None:
+        self._keep_status = False
         self.status_label.setText(message.strip().strip("…") + ("…" if busy else ""))
         self.progress.setVisible(busy or self.game.state is GameState.INSTALLING)
 
@@ -543,6 +591,7 @@ class MainWindow(QMainWindow):
         self.play_button.setToolTip(tip)
         busy = self.game.state is not GameState.IDLE
         self.version_combo.setEnabled(not busy and self.library.loaded or self.sample_data)
+        self.add_button.setEnabled(not busy and self.library.loaded)
         self.edit_button.setEnabled(not busy and self.current_installation() is not None)
 
     def _on_play(self) -> None:
@@ -599,10 +648,12 @@ class MainWindow(QMainWindow):
         live = manager.live_has_content()
         if not adopted and not live and not existing:
             return ProfilePlan(pid, meta, adopt=True, adopt_owner=pid, adopt_owner_meta=meta)
+        old_keys = needs_numeric_keys(inst, self.library.manifest)
         mode = self.settings.new_profile_mode
-        if adopted and mode in ("last", "defaults"):  # Settings → Profiles: don't ask
+        if adopted and mode in ("last", "defaults"):  # Options → Profiles: don't ask
             source = active if mode == "last" and active and manager.exists(active) else None
-            return ProfilePlan(pid, meta, inheritance=Inheritance(source=source))
+            readable = source is None or not (old_keys and manager.has_modern_keys(source))
+            return ProfilePlan(pid, meta, inheritance=Inheritance(source=source, options=readable))
         others, seen = [], {pid}
         for other in self.library.items:
             other_id = profile_id(other)
@@ -610,8 +661,11 @@ class MainWindow(QMainWindow):
                     and uses_shared_dir(other, mc):
                 seen.add(other_id)
                 others.append((other_id, profile_meta(other)))
+        sources = {p["id"] for p in existing} | {other_id for other_id, _ in others}
+        unreadable = frozenset(s for s in sources if old_keys and manager.has_modern_keys(s))
         dialog = ProfileSetupDialog(pid, meta, first_use=not adopted, live_files=live,
-                                    existing=existing, others=others, active=active, parent=self)
+                                    existing=existing, others=others, active=active,
+                                    unreadable_keys=unreadable, parent=self)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return False
         return dialog.plan()
@@ -671,6 +725,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, "game"):
             self._update_play()
         self.account_name.setText(name or "Not signed in")
+        self.account_detail.setVisible(state is not AccountState.SIGNED_IN)  # nothing to explain
         self.account_detail.setText(detail if detail != "Not signed in" else "")
         self.sign_in_button.setEnabled(state is not AccountState.CHECKING)
         if state is AccountState.SIGNING_IN:

@@ -152,10 +152,10 @@ def select(
     if override:
         java = probe(override, "user")
         if java is None:
-            raise JavaError(f"The Java set in Settings does not run: {override}")
+            raise JavaError(f"The Java set in Options does not run: {override}")
         if java.major < req.major:
             raise JavaError(
-                f"Incompatible Java: Settings selects Java {java.major}, but this version "
+                f"Incompatible Java: Options selects Java {java.major}, but this version "
                 f"needs Java {req.major}. Choose another Java or use automatic selection."
             )
         warning = None

@@ -164,6 +164,18 @@ class ProfileManager:
         """Where a profile's current files are: live if active, else its saved copy."""
         return self.mc if profile_id == self.active else self.profile_dir(profile_id)
 
+    def has_modern_keys(self, profile_id: str) -> bool:
+        """Whether its options.txt names keys the 1.13+ way (``key.keyboard.w``).
+
+        Before the first adoption every profile's files are the live ones.
+        """
+        source = self._content_source(profile_id) if self.adopted else self.mc
+        try:
+            text = (source / "options.txt").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return False
+        return ":key.keyboard." in text or ":key.mouse." in text
+
     # --- adoption and creation ------------------------------------------------------------
 
     def adopt(self, owner: str | None, owner_meta: dict[str, Any] | None = None) -> Path | None:

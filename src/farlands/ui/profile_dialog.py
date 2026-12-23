@@ -7,7 +7,6 @@ from typing import Any
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDialog,
     QDialogButtonBox,
     QFormLayout,
     QGroupBox,
@@ -18,21 +17,24 @@ from PySide6.QtWidgets import (
 
 from farlands.profiles.mapping import ProfilePlan
 from farlands.profiles.switching import Inheritance
+from farlands.ui.classic import ClassicDialog
 
 NO_OWNER = "\x00none"
 DEFAULTS = "\x00defaults"
 
 
-class ProfileSetupDialog(QDialog):
+class ProfileSetupDialog(ClassicDialog):
     """Asks only what cannot be guessed safely; ``plan()`` gives the result."""
 
     def __init__(self, profile_id: str, meta: dict[str, Any], *, first_use: bool, live_files: bool,
                  existing: list[dict[str, Any]], others: list[tuple[str, dict[str, Any]]],
-                 active: str | None, parent: QWidget | None = None) -> None:
+                 active: str | None, unreadable_keys: frozenset[str] = frozenset(),
+                 parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("New profile")
         self.profile_id, self.meta = profile_id, meta
         self.first_use = first_use
+        self._unreadable_keys = unreadable_keys  # sources whose controls this version can't read
         name = meta.get("name", profile_id)
         layout = QVBoxLayout(self)
         intro = QLabel(f"<b>{name}</b> gets its own mods, config, options.txt and server list, kept "
@@ -72,11 +74,16 @@ class ProfileSetupDialog(QDialog):
         self.copy_servers.setChecked(True)
         for box in (self.copy_options, self.copy_servers, self.copy_mods):
             form.addRow(box)
+        self.keys_note = QLabel(f"{name} is too old to read controls saved by Minecraft 1.13 or newer, so "
+                                "your key bindings would go back to its defaults.")
+        self.keys_note.setWordWrap(True)
+        form.addRow(self.keys_note)
         note = QLabel("This is a one-time copy: afterwards the profiles are independent.")
         note.setEnabled(False)
         form.addRow(note)
         layout.addWidget(self.inherit_box)
         self._active = active
+        self._keys_unreadable = False
         self._fill_sources()
         self.owner.currentIndexChanged.connect(self._fill_sources)
         self.source.currentIndexChanged.connect(self._update_checks)
@@ -108,9 +115,12 @@ class ProfileSetupDialog(QDialog):
         for pid, label in choices:
             self.source.addItem(label + ("  (last used)" if pid == (self._active or owner) else ""), pid)
         # Default: the profile played last (like Minecraft carrying settings over), never
-        # "the highest version"; the user can pick any other.
+        # "the highest version"; the user can pick any other. If this version couldn't read
+        # that profile's controls, Minecraft's defaults are the better suggestion.
         chosen = getattr(self, "_source_chosen", False)
         wanted = previous if chosen else (self._active if not self.first_use else owner)
+        if not chosen and wanted in self._unreadable_keys:
+            wanted = DEFAULTS
         index = self.source.findData(wanted) if wanted else -1
         self.source.setCurrentIndex(max(index, 0))
         self.source.blockSignals(False)
@@ -120,6 +130,20 @@ class ProfileSetupDialog(QDialog):
         copying = self.source.currentData() != DEFAULTS
         for box in (self.copy_options, self.copy_servers, self.copy_mods):
             box.setEnabled(copying)
+        unreadable = self.source.currentData() in self._unreadable_keys
+        if unreadable != self._keys_unreadable:  # suggest once per change; the user may differ
+            self.copy_options.setChecked(not unreadable)
+            self._keys_unreadable = unreadable
+        self.keys_note.setVisible(unreadable)
+        self._fit_height()
+
+    def _fit_height(self) -> None:
+        """Grow for the wrapped note: Qt does not resize an open dialog by itself."""
+        layout = self.layout()
+        if self.isVisible():
+            self.inherit_box.layout().activate()
+            layout.activate()
+            self.resize(self.width(), max(self.height(), layout.totalHeightForWidth(self.width())))
 
     def plan(self) -> ProfilePlan:
         owner = self._owner()

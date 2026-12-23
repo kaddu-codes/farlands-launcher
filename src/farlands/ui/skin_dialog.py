@@ -8,7 +8,6 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
-    QDialog,
     QDialogButtonBox,
     QFileDialog,
     QHBoxLayout,
@@ -21,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from farlands.auth import skins
 from farlands.services.workers import Worker, submit
+from farlands.ui.classic import ClassicDialog
 
 # Front faces in the skin texture: (x, y, w, h) of base layer and overlay layer.
 _HEAD = ((8, 8, 8, 8), (40, 8, 8, 8))
@@ -80,7 +80,7 @@ def preview_pixmap(data: bytes, slim: bool, scale: int = 8) -> QPixmap:
                                           Qt.TransformationMode.FastTransformation))
 
 
-class SkinDialog(QDialog):
+class SkinDialog(ClassicDialog):
     def __init__(self, profile, token, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Skin")
@@ -141,7 +141,7 @@ class SkinDialog(QDialog):
         view = QLabel()
         view.setFixedSize(16 * 8 + 16, 32 * 8 + 16)
         view.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        view.setStyleSheet("background: rgba(0,0,0,60);")
+        view.setStyleSheet("background: rgba(0, 0, 0, 110); border: 2px solid #111;")
         caption = QLabel(title)
         caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
         col.addWidget(view)

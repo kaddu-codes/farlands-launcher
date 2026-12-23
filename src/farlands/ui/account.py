@@ -37,6 +37,7 @@ class AccountController(QObject):
 
     changed = Signal(object, str, str)
     status = Signal(str, bool)  # message, busy
+    routine_status = Signal(str, bool)  # the automatic sign-in going as usual; may be ignored
     open_url = Signal(str)
 
     def __init__(self, settings: config.Settings, parent: QObject | None = None) -> None:
@@ -47,11 +48,13 @@ class AccountController(QObject):
         self.minecraft_token = None  # minecraft.MinecraftToken, memory only
         self.token_time = 0.0
         self._cancel: threading.Event | None = None
+        self._automatic = False  # this sign-in was not started by the user
 
     # --- public actions ------------------------------------------------------------
 
     def start(self) -> None:
         """Background refresh from the keyring, called after the window is shown."""
+        self._automatic = True
         self._set(AccountState.CHECKING, self.settings.account_name or "", "Checking sign-in…")
         worker = Worker(lambda progress: _flow().resume(on_step=progress), "resume")
         self._run(worker)
@@ -59,6 +62,7 @@ class AccountController(QObject):
     def sign_in(self) -> None:
         if self.state is AccountState.SIGNING_IN:
             return
+        self._automatic = False
         self._cancel = threading.Event()
         cancel = self._cancel
         self._set(AccountState.SIGNING_IN, "", "Finish signing in in your browser.")
@@ -92,8 +96,11 @@ class AccountController(QObject):
         self.open_url.emit(url)  # opened on the GUI thread
         return True
 
+    def _say(self, message: str, busy: bool = False) -> None:
+        (self.routine_status if self._automatic else self.status).emit(message, busy)
+
     def _run(self, worker: Worker) -> None:
-        worker.signals.progress.connect(lambda text: self.status.emit(text, True))
+        worker.signals.progress.connect(lambda text: self._say(text, True))
         worker.signals.finished.connect(self._on_result)
         worker.signals.failed.connect(self._on_error)
         submit(worker)
@@ -101,7 +108,7 @@ class AccountController(QObject):
     def _on_result(self, result) -> None:  # flow.SignInResult | None
         if result is None:
             self._set(AccountState.SIGNED_OUT, "", "Not signed in")
-            self.status.emit("Ready.", False)
+            self._say("Ready.")
             return
         if result.profile is None:
             self._set(
@@ -115,8 +122,10 @@ class AccountController(QObject):
             self.profile, self.minecraft_token, self.token_time = result.profile, result.minecraft_token, time.time()
             self._remember(result.profile.name, result.profile.uuid)
             self._set(AccountState.SIGNED_IN, result.profile.name, "Minecraft: Java Edition")
-        note = "" if result.stored_in_keyring else " No keyring available: sign-in will not be remembered."
-        self.status.emit("Signed in." + note, False)
+        if result.stored_in_keyring:
+            self._say("Signed in.")
+        else:
+            self.status.emit("Signed in. No keyring available: sign-in will not be remembered.", False)
 
     def _on_error(self, exc: BaseException) -> None:
         cached = self.settings.account_name
@@ -125,7 +134,7 @@ class AccountController(QObject):
                 self._set(AccountState.OFFLINE, cached, "Offline. Using the saved account.")
             else:
                 self._set(AccountState.OFFLINE, "", "Offline. Sign-in is unavailable.")
-            self.status.emit("No connection to the sign-in services.", False)
+            self._say("No connection to the sign-in services.")
             return
         if isinstance(exc, SignInCancelled):
             self._set(AccountState.SIGNED_OUT, "", "Not signed in")

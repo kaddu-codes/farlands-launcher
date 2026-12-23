@@ -7,7 +7,6 @@ from pathlib import Path
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDialog,
     QDialogButtonBox,
     QFileDialog,
     QGroupBox,
@@ -22,13 +21,15 @@ from PySide6.QtWidgets import (
 )
 
 from farlands import APP_NAME, AUTHOR, CONTACT_EMAIL, DISCLAIMER, __version__, config
+from farlands.ui.classic import ClassicDialog
+from farlands.ui.style import LINK
 from farlands.utils import paths
 
 
-class SettingsDialog(QDialog):
+class SettingsDialog(ClassicDialog):
     def __init__(self, settings: config.Settings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Settings")
+        self.setWindowTitle("Options")
         self.setModal(True)
         self.settings = settings
         self._game_dir = settings.game_dir
@@ -117,7 +118,7 @@ class SettingsDialog(QDialog):
         self.about_text = QLabel(
             f"<b>{APP_NAME}</b> {__version__}<br>"
             f"Made and published by {AUTHOR}, who is responsible for it.<br>"
-            f"Contact: <a href='mailto:{CONTACT_EMAIL}'>{CONTACT_EMAIL}</a><br>"
+            f"Contact: <a style='color:{LINK}' href='mailto:{CONTACT_EMAIL}'>{CONTACT_EMAIL}</a><br>"
             "Code: GPL-3.0-or-later · Artwork: CC BY 4.0<br><br>"
             f"<b>{DISCLAIMER}</b>"
         )
@@ -150,7 +151,8 @@ class SettingsDialog(QDialog):
         self.new_profile_mode.setCurrentIndex(max(0, self.new_profile_mode.findData(settings.new_profile_mode)))
         form.addWidget(self.new_profile_mode)
         hint = QLabel("Mods are never copied automatically. On the very first use Farlands always "
-                      "asks which installation your current files belong to.")
+                      "asks which installation your current files belong to. Options from 1.13 or newer are "
+                      "not copied to older versions, which cannot read their controls.")
         hint.setWordWrap(True)
         hint.setEnabled(False)
         form.addWidget(hint)

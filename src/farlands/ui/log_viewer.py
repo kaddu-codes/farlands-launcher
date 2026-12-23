@@ -8,7 +8,6 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QFontDatabase
 from PySide6.QtWidgets import (
-    QDialog,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -20,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from farlands.ui.classic import ClassicDialog
 from farlands.utils import paths
 
 TAIL_BYTES = 1024 * 1024  # show the last 1 MB of big logs
@@ -54,7 +54,7 @@ def read_tail(path: Path, limit: int = TAIL_BYTES) -> str:
     return text
 
 
-class LogViewer(QDialog):
+class LogViewer(ClassicDialog):
     def __init__(self, minecraft_dir: Path, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Logs")

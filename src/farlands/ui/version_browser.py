@@ -5,7 +5,6 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
-    QDialog,
     QDialogButtonBox,
     QHBoxLayout,
     QLabel,
@@ -17,15 +16,16 @@ from PySide6.QtWidgets import (
 )
 
 from farlands.minecraft.versions import TYPE_LABELS
+from farlands.ui.classic import ClassicDialog
 
 TYPE_FILTERS = [("release", "Releases", True), ("snapshot", "Snapshots", False),
                 ("old_beta", "Beta", True), ("old_alpha", "Alpha", True)]
 
 
-class VersionBrowser(QDialog):
+class VersionBrowser(ClassicDialog):
     def __init__(self, rows: list[dict], have_manifest: bool, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Versions")
+        self.setWindowTitle("Add version")
         self.rows = rows
         self.selected_version: str | None = None
         layout = QVBoxLayout(self)

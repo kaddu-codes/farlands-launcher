@@ -115,7 +115,7 @@ class GameController(QObject):
             if choice.needs_download:
                 raise java.JavaError(
                     f"This version needs Java {req.major}. Press Install (Repair) to download "
-                    f"Mojang's Java {req.major} runtime, or choose a Java in Settings.")
+                    f"Mojang's Java {req.major} runtime, or choose a Java in Options.")
             if choice.warning:
                 progress(choice.warning)
             spec = launcher.LaunchSpec(

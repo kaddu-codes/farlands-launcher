@@ -21,6 +21,7 @@ log = logging.getLogger(__name__)
 class LibraryController(QObject):
     changed = Signal(list)  # list[Installation]
     status = Signal(str, bool)
+    routine_status = Signal(str, bool)  # start-up chatter; may be ignored for something important
 
     def __init__(self, minecraft_dir: Path, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -50,7 +51,7 @@ class LibraryController(QObject):
             return store, discovery.discover(mc_dir), cache.load()
 
         worker = Worker(scan, "discovery")
-        worker.signals.progress.connect(lambda t: self.status.emit(t, True))
+        worker.signals.progress.connect(lambda t: self.routine_status.emit(t, True))
         worker.signals.finished.connect(lambda r: self._on_scanned(generation, r))
         worker.signals.failed.connect(lambda e: self._on_failed("Could not read the installations", e))
         submit(worker)
@@ -66,7 +67,7 @@ class LibraryController(QObject):
         self.loaded = True
         self._rebuild()
         count = sum(1 for v in self.local if v.downloaded)
-        self.status.emit(f"Found {count} installed version{'s' * (count != 1)}.", False)
+        self.routine_status.emit(f"Found {count} installed version{'s' * (count != 1)}.", False)
         self._refresh_manifest(generation)
 
     def _refresh_manifest(self, generation: int) -> None:
@@ -82,7 +83,7 @@ class LibraryController(QObject):
         self.manifest = result.manifest
         self._rebuild()
         if result.changed:
-            self.status.emit("Official version list updated.", False)
+            self.routine_status.emit("Official version list updated.", False)
 
     def _on_manifest_failed(self, generation: int, exc: BaseException) -> None:
         if generation != self._generation:
@@ -91,9 +92,9 @@ class LibraryController(QObject):
             log.error("Manifest refresh failed", exc_info=exc)
         if self.manifest is not None and self.manifest.fetched_at:
             when = time.strftime("%d %b %Y", time.localtime(self.manifest.fetched_at))
-            self.status.emit(f"Offline: using the version list from {when}.", False)
+            self.routine_status.emit(f"Offline: using the version list from {when}.", False)
         else:
-            self.status.emit(
+            self.routine_status.emit(
                 "Offline: the official version list is unavailable. Installed versions are shown.",
                 False,
             )

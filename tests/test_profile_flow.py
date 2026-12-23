@@ -8,10 +8,11 @@ from PySide6.QtWidgets import QDialog
 from farlands import config
 from farlands.auth import minecraft
 from farlands.minecraft import discovery, installations
-from farlands.profiles.mapping import ProfilePlan, profile_id, uses_shared_dir
+from farlands.profiles.mapping import ProfilePlan, needs_numeric_keys, profile_id, uses_shared_dir
 from farlands.profiles.switching import Inheritance, ProfileManager
+from farlands.ui.account import AccountState
 from farlands.ui.game import GameController, GameState
-from farlands.ui.profile_dialog import NO_OWNER, ProfileSetupDialog
+from farlands.ui.profile_dialog import DEFAULTS, NO_OWNER, ProfileSetupDialog
 
 GAME = '''
 cd "$PWD"
@@ -163,4 +164,74 @@ def test_startup_recovers_an_interrupted_switch(qapp, no_network, tmp_path):
     w.start_background_jobs()
     assert wait_until(lambda: not pm.pending())
     assert wait_until(lambda: "undone" in w.status_label.text())
+    assert wait_until(lambda: w.library.loaded and w.account.state is not AccountState.CHECKING)
+    w.library.routine_status.emit("Found 3 installed versions.", False)  # must not hide it
+    w.account.routine_status.emit("Signed in.", False)
+    assert "undone" in w.status_label.text()
+    w.library.status.emit("Could not save the installations.", False)  # a real problem may
+    assert "Could not save" in w.status_label.text()
     w.close()
+
+
+def test_setup_dialog_suggests_defaults_when_controls_are_unreadable(qapp):
+    existing = [{"id": "vanilla-26.4.1", "name": "Release 26.4.1"}, {"id": "vanilla-1.12.2", "name": "Release 1.12.2"}]
+    d = ProfileSetupDialog("vanilla-b1.7.3", {"name": "Beta 1.7.3"}, first_use=False, live_files=True,
+                           existing=existing, others=[], active="vanilla-26.4.1",
+                           unreadable_keys=frozenset({"vanilla-26.4.1"}))
+    assert d.source.currentData() == DEFAULTS and not d.keys_note.isVisibleTo(d)
+    d.show()
+    qapp.processEvents()
+    # Picking the modern profile anyway: options are off and it says why, but can be turned on.
+    d.source.setCurrentIndex(d.source.findData("vanilla-26.4.1"))
+    assert d.keys_note.isVisibleTo(d)
+    qapp.processEvents()
+    assert d.keys_note.height() >= d.keys_note.heightForWidth(d.keys_note.width())  # not cut off
+    assert d.plan().inheritance == Inheritance("vanilla-26.4.1", options=False)
+    d.copy_options.setChecked(True)
+    assert d.plan().inheritance.options
+    d.copy_options.setChecked(False)
+    d.source.setCurrentIndex(d.source.findData("vanilla-1.12.2"))
+    assert not d.keys_note.isVisibleTo(d)
+    assert d.plan().inheritance == Inheritance("vanilla-1.12.2", options=True)
+
+
+def test_setup_dialog_first_use_with_modern_files(qapp):
+    d = ProfileSetupDialog("vanilla-b1.7.3", {"name": "Beta 1.7.3"}, first_use=True, live_files=True, existing=[],
+                           others=[("vanilla-26.4.1", {"name": "Release 26.4.1"})], active=None,
+                           unreadable_keys=frozenset({"vanilla-26.4.1"}))
+    d.owner.setCurrentIndex(d.owner.findData("vanilla-26.4.1"))
+    p = d.plan()
+    assert p.adopt_owner == "vanilla-26.4.1" and p.inheritance.source is None
+
+
+def test_which_versions_need_numeric_keys(tmp_path):
+    from farlands.minecraft.versions import Manifest, ManifestVersion
+
+    def inst(vid, **kw):
+        local = discovery.LocalVersion(vid, tmp_path, "vanilla", **kw)
+        return installations.Installation(f"v:{vid}", vid, None, local, None)
+
+    def official(vid, when):
+        return ManifestVersion(vid, "release", "", "", when)
+
+    manifest = Manifest(None, None, [official("1.12.2", "2017-09-18T08:39:46+00:00"),
+                                     official("17w43a", "2017-10-25T14:43:50+00:00")])
+    # Forge for 1.12.2 built years after 1.13 still runs 1.12.2.
+    forge = inst("1.12.2-forge", game_version="1.12.2", inherits_from="1.12.2", release_time="2021-01-01T00:00:00")
+    assert needs_numeric_keys(forge, manifest)
+    assert not needs_numeric_keys(forge, None)  # unknown: behave as before
+    assert not needs_numeric_keys(inst("17w43a", game_version="17w43a"), manifest)
+    assert needs_numeric_keys(inst("b1.7.3", release_time="2011-07-07T22:00:00+00:00"), None)
+
+
+def test_modern_keys_are_found_in_live_and_saved_files(tmp_path):
+    mc = tmp_path / ".minecraft"
+    mc.mkdir()
+    pm = ProfileManager(mc, running=lambda d: [])
+    assert not pm.has_modern_keys("any")  # no options.txt
+    (mc / "options.txt").write_text("version:5141\nkey_key.forward:key.keyboard.w\n")
+    assert pm.has_modern_keys("any")  # not adopted yet: the live files
+    pm.adopt("new", {})
+    pm.create("old", {}, Inheritance(None))
+    (pm.profile_dir("old") / "options.txt").write_text("key_key.forward:17\n")
+    assert pm.has_modern_keys("new") and not pm.has_modern_keys("old")
