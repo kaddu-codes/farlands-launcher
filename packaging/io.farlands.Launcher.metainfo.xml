@@ -12,6 +12,7 @@
       config, options and server list, while worlds, resource packs and screenshots stay in one
       normal .minecraft folder.
     </p>
+    <p>It installs every official version, and the mod loaders Fabric, Quilt, Forge and NeoForge.</p>
     <p>You need a Microsoft account that owns Minecraft: Java Edition.</p>
     <p>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>
   </description>
@@ -20,6 +21,11 @@
   <url type="bugtracker">https://github.com/kaddu-codes/farlands-launcher/issues</url>
   <url type="vcs-browser">https://github.com/kaddu-codes/farlands-launcher</url>
   <releases>
+    <release version="1.1.0" date="2026-12-23">
+      <description>
+        <p>Install Fabric, Quilt, Forge and NeoForge from the Add version window, and keep Farlands running in the system tray.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-23"/>
   </releases>
   <content_rating type="oars-1.1"/>

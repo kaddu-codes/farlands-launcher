@@ -31,7 +31,8 @@ Depends: python3 (>= 3.10), python3-pyside6.qtcore (>= 6.8), python3-pyside6.qtg
 Recommends: qt6-wayland
 Description: launcher for Minecraft: Java Edition with separate mods per version
  Farlands Launcher keeps mods, config, options and the server list apart for
- every installation, in one normal .minecraft folder.
+ every installation, in one normal .minecraft folder. It installs every
+ official version, and the mod loaders Fabric, Quilt, Forge and NeoForge.
  .
  NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG
  OR MICROSOFT.

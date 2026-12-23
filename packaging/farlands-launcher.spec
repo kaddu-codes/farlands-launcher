@@ -29,7 +29,8 @@ Provides:       bundled(python3dist(minecraft-launcher-lib)) = %{mll_version}
 
 %description
 Farlands Launcher keeps mods, config, options and the server list apart for every
-installation, in one normal .minecraft folder.
+installation, in one normal .minecraft folder. It installs every official
+version, and the mod loaders Fabric, Quilt, Forge and NeoForge.
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 

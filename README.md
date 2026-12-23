@@ -15,7 +15,7 @@ experimental version for Windows.
 
 Website: <https://kaddu-codes.github.io/farlands-launcher/>
 
-> **Status: 1.0.0 is the first release.** It is new, so you may still find rough edges.
+> **The newest version is 1.1.0.** Farlands is new, so you may still find rough edges.
 > [Download it here](https://github.com/kaddu-codes/farlands-launcher/releases/latest).
 
 ## Why I made it
@@ -49,7 +49,8 @@ them again.
   repair, with the right Java picked automatically.
 - **Leaves what you have alone.** Existing vanilla, Fabric, Quilt, Forge and NeoForge
   installations are found without being modified.
-- **Mod loaders:** install Fabric, Quilt, Forge or NeoForge from the *Add version* window.
+- **Mod loaders:** install Fabric, Quilt, Forge (Minecraft 1.7.10 and newer) or
+  NeoForge from the *Add version* window.
 - **System tray:** optionally keep Farlands running when you close the window.
 - **A real sign-in.** Microsoft account, ownership check, refresh token in the system
   keyring. No offline or cracked mode, ever.

@@ -7,5 +7,5 @@ Exec=farlands
 Icon=io.farlands.Launcher
 Terminal=false
 Categories=Game;
-Keywords=minecraft;launcher;mods;
+Keywords=minecraft;launcher;mods;fabric;quilt;forge;neoforge;
 StartupWMClass=io.farlands.Launcher

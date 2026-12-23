@@ -11,6 +11,31 @@
   default, and not available on desktops without a tray.
 - Starting Farlands while it is already running shows the open window instead of a second one.
 
+**Good to know**
+
+- Of the mod loaders, only Fabric has been played with so far. Installing the others is tested,
+  playing with them is not. Reports are welcome.
+- The list shows the newest versions of a mod loader. If you need an older one, use its own
+  installer; Farlands finds the result.
+- **Windows is still experimental:** nobody has signed in and played on it yet, and the program
+  is not signed, so Windows may warn about an unknown publisher.
+
+**Which file do I need?**
+
+| System | File |
+| --- | --- |
+| Fedora 45 | `farlands-launcher-1.1.0-1.fc45.noarch.rpm` |
+| Debian 13 | `farlands-launcher_1.1.0-1_all.deb` |
+| Arch Linux | `farlands-launcher-1.1.0-1-any.pkg.tar.zst` |
+| Other Linux (64-bit) | `Farlands_Launcher-1.1.0-x86_64.AppImage` |
+| Windows 10 and 11 (64-bit) | `Farlands_Launcher-1.1.0-Windows-Setup.exe`, or the portable zip |
+
+The [README](https://github.com/kaddu-codes/farlands-launcher#install) has the install commands.
+
+Found a problem? [Report it on GitHub](https://github.com/kaddu-codes/farlands-launcher/issues).
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+
 ## 1.0.0
 
 The first release of Farlands Launcher. It is made for Linux and has been played with
