@@ -90,7 +90,7 @@ jobs:
           exit 1
       - run: sudo apt-get -qq update && sudo apt-get -qqy install libegl1 libgl1
       - run: python3 packaging/smoke_test.py "$(ls "$PWD"/dist/*.AppImage)"
-        env: {APPIMAGE_EXTRACT_AND_RUN: "1"}
+        env: {APPIMAGE_EXTRACT_AND_RUN: "1", SMOKE_LOADER: "neoforge 1.21.1 21.1.227"}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: AppImage, path: dist/*, if-no-files-found: error}
 
@@ -106,6 +106,7 @@ jobs:
       - run: python -m pip install -q -r packaging/requirements-bundle.txt
       - run: packaging/build-windows.ps1
       - name: Install it, test the installed program, uninstall it
+        env: {SMOKE_LOADER: "neoforge 1.21.1 21.1.227"}
         run: |
           $setup = (Get-Item dist/*-Setup.exe).FullName
           $target = "$env:RUNNER_TEMP\Farlands Launcher"

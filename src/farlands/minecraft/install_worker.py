@@ -192,7 +192,7 @@ def _explain(exc: Exception) -> str:
 
 
 def main(argv: list[str]) -> int:
-    version_id, minecraft_dir = argv[0], Path(argv[1])
+    version_id, minecraft_dir = argv[0], Path(argv[1]).absolute()  # Forge's installer runs elsewhere
     loader = Loader(*argv[2:5]) if len(argv) == 5 else None
     _patch_requests()
     import minecraft_launcher_lib.runtime as mll_runtime

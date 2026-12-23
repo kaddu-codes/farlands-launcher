@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+**New**
+
+- **Install mod loaders from Farlands.** Choose Fabric, Quilt, Forge or NeoForge in the *Add
+  version* window; Farlands installs it together with the Minecraft version it needs. Forge
+  starts at Minecraft 1.6.1.
+- **Keep running in the system tray** when you close the window: *Options → General*. Off by
+  default, and not available on desktops without a tray.
+- Starting Farlands while it is already running shows the open window instead of a second one.
+
 ## 1.0.0
 
 The first release of Farlands Launcher. It is made for Linux and has been played with

@@ -7,7 +7,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 APP_NAME = "Farlands Launcher"
 APP_ID = "io.farlands.Launcher"
 
-__version__ = "1.0.0"
+__version__ = "1.1.0.dev0"
 
 # Who is responsible, and how to reach them (Minecraft Usage Guidelines).
 AUTHOR = "Kaddu"

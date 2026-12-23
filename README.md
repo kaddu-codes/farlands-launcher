@@ -48,8 +48,9 @@ them again.
 - **Every official version:** Alpha, Beta, releases and snapshots. Install, verify and
   repair, with the right Java picked automatically.
 - **Leaves what you have alone.** Existing vanilla, Fabric, Quilt, Forge and NeoForge
-  installations are found without being modified. Installing mod loaders from Farlands is
-  planned; for now, use their own installers.
+  installations are found without being modified.
+- **Mod loaders:** install Fabric, Quilt, Forge or NeoForge from the *Add version* window.
+- **System tray:** optionally keep Farlands running when you close the window.
 - **A real sign-in.** Microsoft account, ownership check, refresh token in the system
   keyring. No offline or cracked mode, ever.
 - **Changelogs for every version:** Mojang's official release notes from 1.13 on, and for

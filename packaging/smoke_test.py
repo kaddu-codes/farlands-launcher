@@ -1,7 +1,8 @@
 """Checks a finished package: python smoke_test.py COMMAND...
 
 Starts the window, then installs Beta 1.7.3 with Mojang's Java into a temporary folder
-through the package's own installer process. Needs only Python itself.
+through the package's own installer process. With SMOKE_LOADER="neoforge 1.21.1 21.1.227" it
+also installs that mod loader, which runs a Java program. Needs only Python itself.
 """
 
 import json
@@ -42,6 +43,15 @@ def main(command: list[str]) -> None:
         java = next(game.glob(f"runtime/*/*/*/bin/{'java.exe' if WINDOWS else 'java'}"))
         subprocess.run([str(java), "-version"], check=True, timeout=60)
         print(f"{VERSION}: installed, {len(natives)} native libraries, Java runs")
+
+        if loader := os.environ.get("SMOKE_LOADER", "").split():
+            name = f"neoforge-{loader[2]}"
+            out = subprocess.run([*command, "--install-worker", name, str(game), *loader], env=env, timeout=900,
+                                 stdout=subprocess.PIPE, text=True)
+            events = [json.loads(line) for line in out.stdout.splitlines() if line.startswith("{")]
+            assert out.returncode == 0 and events[-1] == {"done": True}, events[-3:]
+            assert (game / "versions" / name / f"{name}.json").is_file()
+            print(f"{name}: installed")
 
 
 main(sys.argv[1:])

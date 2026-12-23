@@ -37,9 +37,11 @@ def test_bundled_build_starts_itself_as_installer(monkeypatch):
 
 
 def test_install_worker_argument_reaches_the_worker(tmp_path):
-    out = subprocess.run([sys.executable, "-m", "farlands", system.INSTALL_WORKER, "no-such-version", str(tmp_path)],
-                         capture_output=True, text=True, timeout=60,
-                         env={**__import__("os").environ, "HTTPS_PROXY": "http://127.0.0.1:9"})
+    broken = tmp_path / "versions" / "broken" / "broken.json"  # fails without using the network
+    broken.parent.mkdir(parents=True)
+    broken.write_text("{nope")
+    out = subprocess.run([sys.executable, "-m", "farlands", system.INSTALL_WORKER, "broken", str(tmp_path)],
+                         capture_output=True, text=True, timeout=60)
     assert out.returncode == 1 and '"error"' in out.stdout
 
 
