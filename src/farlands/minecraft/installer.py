@@ -22,6 +22,8 @@ import shutil
 import subprocess
 import threading
 import time
+import zipfile
+import zlib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -277,6 +279,21 @@ def _check(path: Path, size: int | None, sha1: str | None, deep: bool) -> str | 
     return None
 
 
+def _check_generated(path: Path, deep: bool) -> str | None:
+    """A JAR that Forge's installer made on this computer.
+
+    Its checksum depends on the system's compression library: on Fedora (zlib-ng) the same
+    contents give a different file than Forge expects. So look inside instead.
+    """
+    if not path.is_file():
+        return "missing"
+    try:
+        with zipfile.ZipFile(path) as jar:
+            return "damaged" if deep and jar.testzip() else None
+    except (OSError, zipfile.BadZipFile, zlib.error):
+        return "damaged"
+
+
 def verify(version_id: str, minecraft_dir: Path, manifest: Manifest | None = None,
            deep: bool = False) -> list[str]:
     """Problems that would stop *version_id* from launching. Empty means it looks complete."""
@@ -305,7 +322,9 @@ def verify(version_id: str, minecraft_dir: Path, manifest: Manifest | None = Non
             continue
         downloads = lib.get("downloads", {})
         artifact = downloads.get("artifact")
-        if isinstance(artifact, dict) and artifact.get("path"):
+        if isinstance(artifact, dict) and artifact.get("path") and not artifact.get("url"):
+            why = _check_generated(minecraft_dir / "libraries" / artifact["path"], deep)
+        elif isinstance(artifact, dict) and artifact.get("path"):
             why = _check(minecraft_dir / "libraries" / artifact["path"], artifact.get("size"), artifact.get("sha1"), deep)
         elif "downloads" not in lib and isinstance(lib.get("name"), str):
             why = None if Path(get_library_path(lib["name"], str(minecraft_dir))).is_file() else "missing"

@@ -6,7 +6,7 @@
 
 - **Install mod loaders from Farlands.** Choose Fabric, Quilt, Forge or NeoForge in the *Add
   version* window; Farlands installs it together with the Minecraft version it needs. Forge
-  starts at Minecraft 1.6.1.
+  starts at Minecraft 1.7.10.
 - **Keep running in the system tray** when you close the window: *Options → General*. Off by
   default, and not available on desktops without a tray.
 - Starting Farlands while it is already running shows the open window instead of a second one.

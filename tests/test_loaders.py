@@ -38,7 +38,7 @@ def test_forge_suggests_the_recommended_version():
     promos = FakeResponse(200, {"promos": {"1.20.1-recommended": "47.4.5"}})
     session = FakeSession({"maven-metadata": xml, "promotions": promos})
     assert loaders.available("forge", "1.20.1", session) == Choices(["47.10.0", "47.4.5"], "47.4.5")
-    assert loaders.available("forge", "1.5.2", session).versions == []  # no installer that runs on its own
+    assert loaders.available("forge", "1.5.2", session).versions == []  # too old
     assert loaders.available("forge", "26w51a", session).versions == []
 
 
@@ -161,3 +161,27 @@ def test_unreachable_loader_server_is_explained(qapp, monkeypatch):
     assert not d.use_button.isEnabled()
     d.loader_combo.setCurrentIndex(0)
     assert d.use_button.isEnabled() and d.loader_note.text() == ""
+
+
+def test_jar_made_by_forge_is_judged_by_its_contents(tmp_path):
+    import io
+    import zipfile
+
+    make_version(tmp_path)
+    path = tmp_path / "versions" / "1.0-test" / "1.0-test.json"
+    data = json.loads(path.read_text())
+    data["libraries"].append({"name": "net.minecraftforge:forge:1:client", "downloads": {"artifact": {
+        "path": "forge-client.jar", "url": "", "sha1": "0" * 40, "size": 12345}}})
+    path.write_text(json.dumps(data))
+    jar = tmp_path / "libraries" / "forge-client.jar"
+    check = lambda deep: installer.verify("1.0-test", tmp_path, None, deep=deep)
+    assert "missing" in check(False)[0]
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        z.writestr("a.class", b"x" * 100)
+    jar.write_bytes(buffer.getvalue())  # not the size or checksum Forge names, but whole
+    assert check(False) == check(True) == []
+    jar.write_bytes(buffer.getvalue().replace(b"x" * 100, b"x" * 99 + b"y"))
+    assert "damaged" in check(True)[0]
+    jar.write_bytes(b"half a file")
+    assert "damaged" in check(False)[0]

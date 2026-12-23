@@ -14,7 +14,7 @@ META = {"fabric": "https://meta.fabricmc.net/v2/versions/loader",
 FORGE_VERSIONS = "https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml"
 FORGE_RECOMMENDED = "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
 NEOFORGE_VERSIONS = "https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge"
-OLDEST_FORGE = (1, 6, 1)  # older ones have no installer that can run on its own
+OLDEST_FORGE = (1, 7, 10)  # older ones use formats that need special treatment
 
 
 class LoaderError(Exception):
