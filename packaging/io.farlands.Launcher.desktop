@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Farlands Launcher
+GenericName=Launcher for Minecraft: Java Edition
+Comment=Play any version, with its own mods and settings
+Exec=farlands
+Icon=io.farlands.Launcher
+Terminal=false
+Categories=Game;
+Keywords=minecraft;launcher;mods;
+StartupWMClass=io.farlands.Launcher

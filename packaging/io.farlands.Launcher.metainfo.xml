@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.farlands.Launcher</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later AND CC-BY-4.0 AND BSD-2-Clause</project_license>
+  <name>Farlands Launcher</name>
+  <summary>A launcher that keeps mods and settings apart for every version</summary>
+  <developer id="io.github.kaddu-codes"><name>Kaddu</name></developer>
+  <description>
+    <p>
+      Farlands is a launcher for Minecraft: Java Edition. Each installation gets its own mods,
+      config, options and server list, while worlds, resource packs and screenshots stay in one
+      normal .minecraft folder.
+    </p>
+    <p>You need a Microsoft account that owns Minecraft: Java Edition.</p>
+    <p>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>
+  </description>
+  <launchable type="desktop-id">io.farlands.Launcher.desktop</launchable>
+  <url type="homepage">https://kaddu-codes.github.io/farlands-launcher/</url>
+  <url type="bugtracker">https://github.com/kaddu-codes/farlands-launcher/issues</url>
+  <url type="vcs-browser">https://github.com/kaddu-codes/farlands-launcher</url>
+  <content_rating type="oars-1.1"/>
+</component>

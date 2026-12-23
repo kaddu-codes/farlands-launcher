@@ -63,6 +63,18 @@ them again.
 - A Secret Service keyring, such as KWallet or GNOME Keyring.
 - A Microsoft account that owns Minecraft: Java Edition.
 
+## Install on Fedora
+
+There is no release to download yet, but you can build the package yourself:
+
+```bash
+sudo dnf install rpm-build python3-devel desktop-file-utils appstream
+./packaging/build-rpm.sh
+sudo dnf install ./dist/farlands-launcher-*.noarch.rpm
+```
+
+Farlands then appears in your application menu, and as `farlands` in a terminal.
+
 ## Development
 
 ```bash
