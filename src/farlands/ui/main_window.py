@@ -197,7 +197,7 @@ class MainWindow(QMainWindow):
     # --- construction --------------------------------------------------------------
 
     def _build_news_area(self) -> QWidget:
-        area = TexturedPanel("stone", darken=110)
+        area = TexturedPanel("stone", darken=125)
         row = QHBoxLayout(area)
         row.setContentsMargins(14, 0, 0, 0)
         row.setSpacing(24)
@@ -301,7 +301,7 @@ class MainWindow(QMainWindow):
 
     def _build_bottom_bar(self) -> QWidget:
         """Like the launcher before 1.6: logo, a two-row form, two buttons, links below."""
-        bar = TexturedPanel("dirt", darken=130)
+        bar = TexturedPanel("dirt", darken=158, raised=True)
         bar.setObjectName("bottomBar")
         row = QHBoxLayout(bar)
         row.setContentsMargins(30, 14, 30, 10)

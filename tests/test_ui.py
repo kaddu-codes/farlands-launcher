@@ -412,3 +412,21 @@ def test_style_sheet_icons_exist():
 
     icons = re.findall(r'url\("([^"]+)"\)', STYLESHEET)
     assert icons and all(Path(icon).is_file() for icon in icons)
+
+
+def test_bottom_bar_is_shaded_like_the_old_launcher(qapp):
+    w = MainWindow(config.Settings())
+    w.show()
+    qapp.processEvents()
+    bar = w.logo.parentWidget()
+    image = bar.grab().toImage()
+
+    def brightness(top, bottom):
+        points = [image.pixelColor(x, y).lightness() for y in range(top, bottom) for x in range(0, 24)]
+        return sum(points) / len(points)  # the left margin: no logo or text
+
+    h = image.height()
+    assert brightness(0, 2) == 0  # the seam below the stone
+    assert brightness(2, 4) > brightness(4, 20) + 15  # the lit edge
+    assert brightness(h - 20, h) < brightness(4, 20) * 0.8  # darker towards the bottom
+    w.close()
