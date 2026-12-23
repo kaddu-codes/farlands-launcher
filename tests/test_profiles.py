@@ -5,7 +5,7 @@ import os
 import pytest
 
 from farlands.profiles import tree
-from farlands.profiles.processes import GameProcess, _uses
+from farlands.profiles.processes import GameProcess, _real, _uses
 from farlands.profiles.switching import Inheritance, ProfileError, ProfileManager, SimulatedCrash
 
 ITEMS = ("mods", "config", "options.txt", "servers.dat")
@@ -119,7 +119,7 @@ def test_switch_refused_while_minecraft_runs(world):
 
 
 def test_process_detection_matches_game_dir(tmp_path):
-    d = str(tmp_path)
+    d = _real(tmp_path)
     assert _uses(["java", "--gameDir", d], None, d)
     assert _uses(["java", f"--gameDir={d}"], None, d)
     assert _uses(["java"], d, d)

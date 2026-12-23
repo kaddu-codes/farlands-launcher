@@ -77,6 +77,7 @@ def test_program_icon_changes_window_and_menu_and_resets(qapp):
 
     from farlands.ui.main_window import MainWindow
     from farlands.utils import paths
+    from farlands.utils.system import WINDOWS
 
     # The user's copies must cover every size the package installs, or the menu keeps the old icon.
     shipped = {int(p.stem) for p in (Path(__file__).parent.parent / "packaging/icons").glob("*.png")}
@@ -89,7 +90,8 @@ def test_program_icon_changes_window_and_menu_and_resets(qapp):
     middle = shown.pixelColor(shown.width() // 2, shown.height() // 2)
     assert middle.name() == "#ff0000" and shown.pixelColor(1, 1).alpha() == 0  # not stretched
     files = list(paths.user_icons_dir().rglob("io.farlands.Launcher.png"))
-    assert {QImage(str(f)).width() for f in files} == shipped
+    # Windows menus use the program file's own icon.
+    assert {QImage(str(f)).width() for f in files} == (set() if WINDOWS else shipped)
     tab.set_image("icon", None)
     w._apply_appearance(tab)
     assert not list(paths.user_icons_dir().rglob("*.png"))

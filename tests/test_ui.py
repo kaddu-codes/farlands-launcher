@@ -1,4 +1,6 @@
 
+from pathlib import Path
+
 import pytest
 from conftest import wait_until
 
@@ -115,7 +117,7 @@ def test_geometry_remembered(qapp, no_network):
     w.close()
     assert config.load().window_geometry
     w2 = MainWindow(config.load())
-    assert (w2.width(), w2.height()) == (760, 500)
+    assert (w2.width(), w2.height()) == (max(760, w2.minimumWidth()), 500)  # fonts differ
     w2.close()
 
 
@@ -219,7 +221,7 @@ def test_add_edit_remove_through_controller(mc_window):
     inst = w.current_installation()
     w.library.update(inst, "Renamed", "/games/x", False)
     w.select_installation(key)
-    assert w.current_installation().display_name == "Renamed" and "/games/x" in w.sidebar.text()
+    assert w.current_installation().display_name == "Renamed" and str(Path("/games/x")) in w.sidebar.text()
     w.library.remove(w.library.find("v:26.4.1"))
     assert w.library.find("v:26.4.1") is None
     assert w.library.show_version("26.4.1") == "v:26.4.1" and w.library.find("v:26.4.1") is not None

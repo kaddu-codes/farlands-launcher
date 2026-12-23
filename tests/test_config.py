@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import json
 
 from farlands import config
@@ -15,7 +17,7 @@ def test_round_trip_and_default_location():
     assert config.settings_path() == paths.config_dir() / "settings.json"
     loaded = config.load()
     assert (loaded.game_dir, loaded.account_name, loaded.account_uuid) == ("/games/mc", "Steve", "abc")
-    assert str(loaded.minecraft_dir()) == "/games/mc"
+    assert loaded.minecraft_dir() == Path("/games/mc")
 
 
 def test_corrupt_file_is_kept_aside(tmp_path):

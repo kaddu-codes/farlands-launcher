@@ -126,7 +126,8 @@ class LogoLabel(QWidget):
         return self._natural
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
-        return QSize(self._natural.width() // 2, self._natural.height())
+        # The same for every logo, so that choosing one never makes the window too small.
+        return QSize(min(self._natural.width(), textures.LOGO_ROOM.width() // 2), self._natural.height())
 
     def paintEvent(self, _event) -> None:  # noqa: N802
         size = self._natural

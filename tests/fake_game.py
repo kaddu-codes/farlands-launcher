@@ -5,6 +5,7 @@ import io
 import json
 import os
 import stat
+import sys
 import zipfile
 from pathlib import Path
 
@@ -35,7 +36,7 @@ def make_version(mc: Path, vid: str = "1.0-test", legacy: bool = False, java_maj
         "javaVersion": {"component": "java-runtime-delta", "majorVersion": java_major},
         "libraries": [{"name": "org.example:lib:1.0", "downloads": {"artifact": {
             "path": "org/example/lib/1.0/lib-1.0.jar", "sha1": sha1(lib), "size": len(lib), "url": "https://x/lib.jar"}}},
-            {"name": "org.example:windows-only:1.0", "rules": [{"action": "allow", "os": {"name": "windows"}}],
+            {"name": "org.example:mac-only:1.0", "rules": [{"action": "allow", "os": {"name": "osx"}}],
              "downloads": {"artifact": {"path": "org/example/w/1.0/w.jar", "sha1": "0", "size": 1, "url": "https://x/w.jar"}}}],
     }
     if legacy:
@@ -63,6 +64,7 @@ def make_version(mc: Path, vid: str = "1.0-test", legacy: bool = False, java_maj
 
 
 def fake_java(path: Path, major: int, extra: str = "") -> Path:
+    """A shell script acting as Java; on Windows, a batch file that runs it with Git's bash."""
     spec = "1.8" if major == 8 else str(major)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"""#!/bin/sh
@@ -76,6 +78,10 @@ P
 exit 0
 fi
 {extra}
-""")
+""", newline="\n")
+    if sys.platform == "win32":
+        batch = path.with_name(path.name + ".bat")
+        batch.write_text(f'@"C:\\Program Files\\Git\\bin\\bash.exe" "{path}" %*\n@exit /b %errorlevel%\n')
+        return batch
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     return path

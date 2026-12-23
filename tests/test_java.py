@@ -24,7 +24,7 @@ def test_requirement_follows_inherits_from(tmp_path):
     assert java.requirement("unknown", mc) == java.Requirement("jre-legacy", 8)
 
 
-def test_select_order(tmp_path):
+def test_select_order(tmp_path, monkeypatch):
     mc = tmp_path / "mc"
     req = java.Requirement("java-runtime-delta", 21)
     sys8 = java.probe(fake_java(tmp_path / "sys8" / "java", 8))
@@ -36,6 +36,7 @@ def test_select_order(tmp_path):
     # The version's Mojang runtime wins over system Java.
     plat = java.platform_string()
     runtime = fake_java(mc / "runtime" / "java-runtime-delta" / plat / "java-runtime-delta" / "bin" / "java", 21)
+    monkeypatch.setattr(java, "JAVA_NAME", runtime.name)
     choice = java.select(req, mc, system=[sys21])
     assert choice.java.path == str(runtime) and choice.java.source == "mojang"
 

@@ -48,7 +48,7 @@ def read_tail(path: Path, limit: int = TAIL_BYTES) -> str:
         size = handle.tell()
         handle.seek(max(0, size - limit))
         data = handle.read()
-    text = data.decode("utf-8", errors="replace")
+    text = data.decode("utf-8", errors="replace").replace("\r\n", "\n")
     if size > limit:
         text = f"[showing the last {limit // 1024} KB of {size // 1024} KB]\n" + text.split("\n", 1)[-1]
     return text
