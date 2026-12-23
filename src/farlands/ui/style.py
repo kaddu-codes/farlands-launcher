@@ -29,8 +29,9 @@ QWidget#bottomBar QLabel {{ color: {TEXT}; }}
 QLabel#fieldLabel {{ color: {TEXT}; }}
 
 QPushButton {{
-    background: #fbfbfb; color: #111111; padding: 4px 14px;
-    border: 1px solid #8c8c8c; border-radius: 4px;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:0.5 #f6f6f6, stop:1 #dedede);
+    color: #111111; padding: 4px 14px;
+    border: 1px solid #8c8c8c; border-bottom-color: #4a4a4a; border-radius: 4px;
 }}
 QPushButton:hover {{ background: #e6e9ff; }}
 QPushButton:pressed {{ background: #c9c9d6; }}
