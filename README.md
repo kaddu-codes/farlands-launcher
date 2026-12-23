@@ -13,9 +13,8 @@ support is planned.
 
 Website: <https://kaddu-codes.github.io/farlands-launcher/>
 
-> **Status: early development, not released yet.** Starting the game needs Mojang's
-> approval of this launcher's application ID, which is pending. Until then, sign-in stops
-> after Microsoft and Xbox Live, and Play stays disabled.
+> **Status: early development, not released yet.** Signing in and starting the game work,
+> but expect rough edges, and there is no packaged release to install yet.
 
 ## Why I made it
 
