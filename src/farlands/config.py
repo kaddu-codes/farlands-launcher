@@ -39,6 +39,7 @@ class Settings:
     fullscreen: bool = False
     close_on_launch: bool = False  # hide the launcher while the game runs
     reopen_on_exit: bool = True
+    close_to_tray: bool = False  # closing the window keeps the launcher running
     new_profile_mode: str = "ask"  # "ask" | "last" | "defaults"
     extra: dict[str, Any] = field(default_factory=dict, repr=False)
 
@@ -61,6 +62,7 @@ _TYPES: dict[str, tuple[type, ...]] = {
     "fullscreen": (bool,),
     "close_on_launch": (bool,),
     "reopen_on_exit": (bool,),
+    "close_to_tray": (bool,),
     "new_profile_mode": (str,),
 }
 

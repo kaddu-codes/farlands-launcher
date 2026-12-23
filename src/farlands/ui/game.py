@@ -13,6 +13,7 @@ from PySide6.QtCore import QObject, Signal
 from farlands import config
 from farlands.minecraft import installer, java, launcher, old_assets
 from farlands.minecraft.installations import Installation
+from farlands.minecraft.loaders import Loader
 from farlands.profiles.mapping import ProfilePlan
 from farlands.profiles.switching import Inheritance, ProfileError, ProfileManager
 from farlands.services.workers import Worker, submit
@@ -50,9 +51,16 @@ class GameController(QObject):
     # --- install / repair / verify ---------------------------------------------------
 
     def install(self, inst: Installation, minecraft_dir: Path, manifest, repair: bool = False) -> None:
+        self._install(inst.version_id, inst.key, minecraft_dir, manifest, repair=repair)
+
+    def install_loader(self, loader: Loader, minecraft_dir: Path, manifest) -> None:
+        """Install a mod loader, and the Minecraft version it needs."""
+        self._install(loader.version_id, f"v:{loader.version_id}", minecraft_dir, manifest, loader=loader)
+
+    def _install(self, version_id: str, key: str, minecraft_dir: Path, manifest,
+                 repair: bool = False, loader: Loader | None = None) -> None:
         if self.state is not GameState.IDLE:
             return
-        version_id = inst.version_id
         cancel = self._cancel = threading.Event()
         self._set(GameState.INSTALLING)
 
@@ -60,12 +68,12 @@ class GameController(QObject):
             return installer.install(
                 version_id, minecraft_dir, manifest,
                 on_progress=lambda text, value, maximum: worker.signals.progress.emit(f"{text}\x00{value}\x00{maximum}"),
-                cancel=cancel, repair=repair,
+                cancel=cancel, repair=repair, loader=loader,
             )
 
         worker = Worker(job, "install")
         worker.signals.progress.connect(self._relay_progress)
-        worker.signals.finished.connect(lambda _r: self._install_done(inst.key, version_id))
+        worker.signals.finished.connect(lambda _r: self._install_done(key, version_id))
         worker.signals.failed.connect(self._install_failed)
         submit(worker)
 

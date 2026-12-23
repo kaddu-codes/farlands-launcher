@@ -11,9 +11,10 @@ import html
 import logging
 import os
 
-from PySide6.QtCore import QByteArray, QRect, QSize, Qt, QUrl
+from PySide6.QtCore import QByteArray, QRect, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QPainter, QPixmap
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QDialog,
     QMessageBox,
@@ -35,6 +36,7 @@ from PySide6.QtWidgets import (
 from farlands import APP_NAME, CONTACT_EMAIL, DISCLAIMER, config
 from farlands.ui import textures
 from farlands.minecraft import installations
+from farlands.minecraft.loaders import Loader
 from farlands.profiles.mapping import (
     ProfilePlan,
     needs_numeric_keys,
@@ -54,6 +56,7 @@ from farlands.ui.notice import NoticeController
 from farlands.ui.version_browser import VersionBrowser
 from farlands.ui.settings_dialog import SettingsDialog
 from farlands.ui.style import LINK, STYLESHEET, TEXT
+from farlands.ui.tray import Tray
 from farlands.ui.wordmark import Wordmark
 from farlands.utils import paths
 
@@ -141,6 +144,8 @@ class LogoLabel(QWidget):
 
 
 class MainWindow(QMainWindow):
+    closed = Signal()  # really closed, not hidden in the tray
+
     def __init__(self, settings: config.Settings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.settings = settings
@@ -180,6 +185,15 @@ class MainWindow(QMainWindow):
         self.game.game_exited.connect(self._on_game_exited)
         self.game.verified.connect(self._on_verified)
         self._launched_key: str | None = None
+        self._select_next: str | None = None  # an installation to select once it exists
+
+        self.tray = Tray(self.windowIcon(), self)
+        self.tray.show_requested.connect(self.bring_to_front)
+        self.tray.toggle_requested.connect(self._toggle_window)
+        self.tray.quit_requested.connect(self.quit)
+        self.tray.set_enabled(settings.close_to_tray)
+        self._quitting = self._closed = False
+        self._hidden_for_game = False
 
         self.account = AccountController(settings, self)
         self.account.changed.connect(self._on_account_changed)
@@ -457,6 +471,8 @@ class MainWindow(QMainWindow):
     def _on_installations(self, items: list) -> None:
         self._populating = True
         wanted = self.version_combo.currentData() or self.settings.last_installation
+        if self._select_next and any(inst.key == self._select_next for inst in items):
+            wanted, self._select_next = self._select_next, None
         self.version_combo.clear()
         self.version_combo.setPlaceholderText("No installations yet")
         for inst in items:
@@ -512,6 +528,9 @@ class MainWindow(QMainWindow):
         if not dialog.exec() or not dialog.selected_version:
             return
         version_id = dialog.selected_version
+        if dialog.selected_loader:
+            self.install_loader(dialog.selected_loader)
+            return
         key = lib.show_version(version_id)
         if key is None:  # not on this computer: create a Farlands installation for it
             draft = installations.Installation("new", version_id, None, None,
@@ -521,6 +540,16 @@ class MainWindow(QMainWindow):
                 return
             key = lib.add(version_id, edit.name, edit.game_dir, edit.favourite.isChecked())
         self.select_installation(key)
+
+    def install_loader(self, loader: Loader) -> None:
+        existing = next((v for v in self.library.local if v.id == loader.version_id), None)
+        if existing is not None and existing.recognised and not existing.problem:
+            self.select_installation(self.library.show_version(existing.id))
+            self.set_status(f"{loader.name} {loader.version} for {loader.game_version} is already installed.")
+            return
+        self.library.unhide(loader.version_id)
+        self._select_next = f"v:{loader.version_id}"
+        self.game.install_loader(loader, self.settings.minecraft_dir(), self.library.manifest)
 
     def edit_installation(self) -> None:
         inst = self.current_installation()
@@ -685,15 +714,39 @@ class MainWindow(QMainWindow):
         self.library.start()  # rescan: shows the new state (or "interrupted")
 
     def _on_game_started(self) -> None:
-        if self.settings.close_on_launch:
+        if self.settings.close_on_launch and self.isVisible():
+            self._hidden_for_game = True
             self.hide()
 
     def _on_game_exited(self, _code: int) -> None:
-        if not self.isVisible() and self.settings.reopen_on_exit:
-            self.show()
-            self.raise_()
-        elif not self.isVisible():
-            self.close()
+        if self.isVisible() or not self._hidden_for_game:
+            return  # also when it was closed to the tray: leave it there
+        self._hidden_for_game = False
+        if self.settings.reopen_on_exit:
+            self.bring_to_front()
+        elif not self.tray.ready():
+            self.quit()
+
+    # --- tray --------------------------------------------------------------------------
+
+    def bring_to_front(self) -> None:
+        self._hidden_for_game = False
+        self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def _toggle_window(self) -> None:
+        if self.isVisible() and self.isActiveWindow() and QApplication.activeModalWidget() is None:
+            self.hide()
+        else:
+            self.bring_to_front()
+
+    def quit(self) -> None:
+        self._quitting = True
+        self.close()
+        if not self._closed:  # Qt may not send a close event to a hidden window
+            self._shut_down()
 
     def _on_verified(self, key: str, problems: list) -> None:
         inst = self.library.find(key)
@@ -765,6 +818,7 @@ class MainWindow(QMainWindow):
             dialog.apply()
             self._save_settings()
             self._apply_appearance(dialog.appearance)
+            self.tray.set_enabled(self.settings.close_to_tray)
             if self.settings.minecraft_dir() != old_dir and not self.sample_data:
                 self.library.rescan(self.settings.minecraft_dir())
                 self.notice.set_directory(self.settings.minecraft_dir())
@@ -779,6 +833,7 @@ class MainWindow(QMainWindow):
             changed = True  # some may have been saved
         if changed:
             self.setWindowIcon(textures.window_icon())
+            self.tray.icon.setIcon(self.windowIcon())
             if hasattr(self, "logo"):
                 self.logo.set_pixmap(textures.logo(self.devicePixelRatioF()))
             for panel in self.findChildren(TexturedPanel):
@@ -795,6 +850,17 @@ class MainWindow(QMainWindow):
             self.set_status(f"Could not save settings: {exc}")
 
     def closeEvent(self, event) -> None:  # noqa: N802
+        if self.settings.close_to_tray and not self._quitting and self.tray.ready() \
+                and not QApplication.instance().isSavingSession():
+            event.ignore()
+            self.hide()
+            self.tray.explain_once()
+            return
+        self._shut_down()
+        super().closeEvent(event)
+
+    def _shut_down(self) -> None:
+        self._closed = True
         self.account.shutdown()
         self.game.cancel()
         if self.settings.remember_window:
@@ -802,4 +868,5 @@ class MainWindow(QMainWindow):
         else:
             self.settings.window_geometry = None
         self._save_settings()
-        super().closeEvent(event)
+        self.tray.set_enabled(False)
+        self.closed.emit()

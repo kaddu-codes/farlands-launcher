@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QSpinBox,
+    QSystemTrayIcon,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -100,6 +101,12 @@ class SettingsDialog(ClassicDialog):
         self.reopen_on_exit.setChecked(settings.reopen_on_exit)
         behaviour_col.addWidget(self.close_on_launch)
         behaviour_col.addWidget(self.reopen_on_exit)
+        self.close_to_tray = QCheckBox("Keep running in the system tray when I close the window")
+        self.close_to_tray.setChecked(settings.close_to_tray)
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            self.close_to_tray.setEnabled(False)
+            self.close_to_tray.setText(self.close_to_tray.text() + " (this desktop has no tray)")
+        behaviour_col.addWidget(self.close_to_tray)
         layout.addWidget(behaviour)
 
         self.remember_window = QCheckBox("Remember window size and position")
@@ -234,6 +241,7 @@ class SettingsDialog(ClassicDialog):
         self.settings.jvm_args = self.jvm_args.text().strip()
         self.settings.game_width, self.settings.game_height = self.width.value(), self.height.value()
         self.settings.fullscreen = self.fullscreen.isChecked()
+        self.settings.close_to_tray = self.close_to_tray.isChecked()
         self.settings.close_on_launch = self.close_on_launch.isChecked()
         self.settings.reopen_on_exit = self.reopen_on_exit.isChecked()
         self.settings.new_profile_mode = self.new_profile_mode.currentData()

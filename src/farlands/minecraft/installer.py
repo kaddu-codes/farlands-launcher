@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import hashlib
 import json
 import logging
@@ -25,6 +26,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from farlands.minecraft.discovery import inspect
+from farlands.minecraft.loaders import NAMES, Loader
 from farlands.minecraft.versions import Manifest
 from farlands.utils import paths
 from farlands.utils.filesystem import atomic_write_text
@@ -121,9 +124,15 @@ def backup_files(minecraft_dir: Path, files: list[Path], reason: str) -> Path:
 def install(
     version_id: str, minecraft_dir: Path, manifest: Manifest | None,
     on_progress: ProgressCallback, cancel: threading.Event,
-    repair: bool = False, worker_cmd: list[str] | None = None,
+    repair: bool = False, worker_cmd: list[str] | None = None, loader: Loader | None = None,
 ) -> list[str]:
-    """Install (or repair) *version_id*. Returns verification notes (empty when clean)."""
+    """Install (or repair) *version_id*. Returns verification notes (empty when clean).
+
+    With *loader*, *version_id* is that mod loader's version; Minecraft itself comes first.
+    """
+    loader = loader or _unfinished_loader(version_id, minecraft_dir, repair)
+    if loader and verify(loader.game_version, minecraft_dir, manifest):
+        install(loader.game_version, minecraft_dir, manifest, on_progress, cancel, repair, worker_cmd)
     odd = unfamiliar_files(version_id, minecraft_dir, manifest)
     if odd and not repair:
         names = ", ".join(str(p.relative_to(minecraft_dir)) for p in odd)
@@ -136,10 +145,13 @@ def install(
         on_progress(f"Moved modified files to {paths.display(where)}", 0, 0)
 
     marker = marker_path(minecraft_dir, version_id)
-    atomic_write_text(marker, json.dumps({"version": version_id, "started": time.time(), "pid": os.getpid()}))
+    atomic_write_text(marker, json.dumps({"version": version_id, "started": time.time(), "pid": os.getpid(),
+                                          "loader": dataclasses.asdict(loader) if loader else None}))
     log_path = _farlands(minecraft_dir) / "logs" / f"install-{version_id}.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = worker_cmd or [*install_worker_command(), version_id, str(minecraft_dir)]
+    if loader:
+        cmd = [*cmd, loader.id, loader.game_version, loader.version]
     error = _run_worker(cmd, log_path, on_progress, cancel)
     if error:
         raise InstallError(f"Installing {version_id} failed: {error}")
@@ -150,6 +162,27 @@ def install(
     with contextlib.suppress(FileNotFoundError):
         marker.unlink()
     return []
+
+
+def _unfinished_loader(version_id: str, minecraft_dir: Path, repair: bool) -> Loader | None:
+    """The mod loader to install again: after an interruption, or to repair Forge.
+
+    Forge and NeoForge create files on this computer that no server has, so only their
+    installer can restore them. Fabric and Quilt are ordinary downloads.
+    """
+    marker = _read_json(marker_path(minecraft_dir, version_id)) or {}
+    if isinstance(marker.get("loader"), dict):
+        with contextlib.suppress(TypeError):
+            loader = Loader(**marker["loader"])
+            if loader.id in NAMES and loader.version_id == version_id:
+                return loader
+    if repair:
+        local = inspect(minecraft_dir / "versions" / version_id)
+        if local.kind in ("forge", "neoforge") and local.game_version and local.loader_version:
+            loader = Loader(local.kind, local.game_version, local.loader_version)
+            if loader.version_id == version_id:
+                return loader
+    return None
 
 
 def _run_worker(cmd: list[str], log_path: Path, on_progress: ProgressCallback, cancel: threading.Event) -> str | None:
@@ -200,7 +233,15 @@ def _run_worker(cmd: list[str], log_path: Path, on_progress: ProgressCallback, c
 
 
 def _stop(proc: subprocess.Popen) -> None:
+    import psutil
+
+    children = []
+    with contextlib.suppress(psutil.Error):  # Forge's installer runs as a Java program of its own
+        children = psutil.Process(proc.pid).children(recursive=True)
     proc.terminate()
+    for child in children:
+        with contextlib.suppress(psutil.Error):
+            child.kill()
     try:
         proc.wait(timeout=5)
     except subprocess.TimeoutExpired:

@@ -27,7 +27,7 @@ Section: utils
 Priority: optional
 Homepage: https://github.com/kaddu-codes/farlands-launcher
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
-Depends: python3 (>= 3.10), python3-pyside6.qtcore (>= 6.8), python3-pyside6.qtgui, python3-pyside6.qtwidgets, python3-keyring (>= 25), python3-secretstorage, python3-psutil (>= 5.9), python3-requests (>= 2.31), qt6-svg-plugins, hicolor-icon-theme
+Depends: python3 (>= 3.10), python3-pyside6.qtcore (>= 6.8), python3-pyside6.qtgui, python3-pyside6.qtnetwork, python3-pyside6.qtwidgets, python3-keyring (>= 25), python3-secretstorage, python3-psutil (>= 5.9), python3-requests (>= 2.31), qt6-svg-plugins, hicolor-icon-theme
 Recommends: qt6-wayland
 Description: launcher for Minecraft: Java Edition with separate mods per version
  Farlands Launcher keeps mods, config, options and the server list apart for

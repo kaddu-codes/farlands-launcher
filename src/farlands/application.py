@@ -14,6 +14,7 @@ from PySide6.QtCore import QThreadPool, QTimer
 from PySide6.QtWidgets import QApplication
 
 from farlands import APP_ID, APP_NAME, __version__, config
+from farlands.services.single_instance import SingleInstance
 from farlands.ui.main_window import MainWindow
 from farlands.utils import paths
 from farlands.utils.logging import setup_logging
@@ -33,8 +34,17 @@ def run(argv: list[str], t0: float, measure_startup: bool = False) -> int:
     app.setApplicationVersion(__version__)
     app.setDesktopFileName(APP_ID)
 
+    app.setQuitOnLastWindowClosed(False)  # the window may be in the tray; it says when it closed
+
+    instance = SingleInstance()
+    if not measure_startup and instance.hand_over():
+        return 0
     window = MainWindow(settings)
+    window.closed.connect(app.quit)
     window.show()
+    if not measure_startup:
+        instance.show_requested.connect(window.bring_to_front)
+        instance.listen()
     shown_ms = (time.perf_counter() - t0) * 1000
 
     def after_first_loop() -> None:
@@ -53,7 +63,7 @@ def run(argv: list[str], t0: float, measure_startup: bool = False) -> int:
                 f"after 3s: account={window.account.state.value} "
                 f"status={window.status_label.text()!r}"
             )
-            window.close()  # first, so a failing print cannot keep the app alive
+            window.quit()  # first, so a failing print cannot keep the app alive
             try:
                 print(report, flush=True)
             except OSError:
@@ -62,6 +72,7 @@ def run(argv: list[str], t0: float, measure_startup: bool = False) -> int:
         QTimer.singleShot(3000, report_and_quit)
 
     code = app.exec()
+    instance.close()
     window.account.shutdown()
     QThreadPool.globalInstance().waitForDone(3000)
     return code

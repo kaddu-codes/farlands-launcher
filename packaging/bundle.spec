@@ -17,7 +17,7 @@ a = Analysis(
     datas=[(str(src / "farlands" / "resources"), "farlands/resources"),
            *collect_data_files("minecraft_launcher_lib"), *licences],
     hiddenimports=[*collect_submodules("farlands"), *collect_submodules("keyring.backends")],
-    excludes=["tkinter", "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtNetwork"],
+    excludes=["tkinter", "PySide6.QtQml", "PySide6.QtQuick"],
 )
 if sys.platform == "linux":
     # Every desktop has these, and its graphics drivers and font settings need its own copies.

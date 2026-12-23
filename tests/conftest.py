@@ -1,4 +1,5 @@
 import socket
+import sys
 import os
 import time
 
@@ -142,3 +143,13 @@ def no_real_internet(monkeypatch):
         return real_connect(self, address, *args, **kwargs)
 
     monkeypatch.setattr(socket.socket, "connect", guarded)
+
+
+@pytest.fixture(autouse=True)
+def background_work_ends_with_its_test(monkeypatch, no_real_internet):
+    """Wait for workers while the test's stand-ins are still in place, not after."""
+    yield
+    if "PySide6.QtCore" in sys.modules:
+        from PySide6.QtCore import QThreadPool
+
+        QThreadPool.globalInstance().waitForDone(5000)

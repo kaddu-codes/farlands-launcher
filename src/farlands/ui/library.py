@@ -145,6 +145,11 @@ class LibraryController(QObject):
         self._save()
         self._rebuild()
 
+    def unhide(self, version_id: str) -> None:
+        """Make sure a version that is about to be installed will be in the list."""
+        self.store.show_discovered(version_id)
+        self._save()
+
     def show_version(self, version_id: str) -> str | None:
         """Key of the discovered installation for *version_id*, un-hiding it if needed."""
         if any(v.id == version_id for v in self.local):
