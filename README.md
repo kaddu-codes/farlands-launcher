@@ -15,8 +15,8 @@ support is planned.
 
 Website: <https://kaddu-codes.github.io/farlands-launcher/>
 
-> **Status: early development, not released yet.** Signing in and starting the game work,
-> but expect rough edges. The first release is being prepared.
+> **Status: 0.1.0 is the first release.** It is an early version, so expect rough edges.
+> [Download it here](https://github.com/kaddu-codes/farlands-launcher/releases/latest).
 
 ## Why I made it
 
@@ -74,15 +74,23 @@ them again.
 
 ## Install on Fedora
 
-There is no release to download yet, but you can build the package yourself:
+Download the `.rpm` file from the [latest release](https://github.com/kaddu-codes/farlands-launcher/releases/latest), then
+open a terminal in your downloads folder:
+
+```bash
+sudo dnf install ./farlands-launcher-*.noarch.rpm
+```
+
+Farlands then appears in your application menu, and as `farlands` in a terminal. It was
+built and tested on Fedora 45.
+
+To build the package yourself:
 
 ```bash
 sudo dnf install rpm-build python3-devel desktop-file-utils appstream
 ./packaging/build-rpm.sh
 sudo dnf install ./dist/farlands-launcher-*.noarch.rpm
 ```
-
-Farlands then appears in your application menu, and as `farlands` in a terminal.
 
 ## Development
 
