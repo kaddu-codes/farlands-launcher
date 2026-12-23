@@ -14,6 +14,7 @@ META = {"fabric": "https://meta.fabricmc.net/v2/versions/loader",
 FORGE_VERSIONS = "https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml"
 FORGE_RECOMMENDED = "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
 NEOFORGE_VERSIONS = "https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge"
+SHOWN = 15
 OLDEST_FORGE = (1, 7, 10)  # older ones use formats that need special treatment
 
 
@@ -45,7 +46,7 @@ class Loader:
 
 @dataclass(frozen=True)
 class Choices:
-    versions: list[str]  # newest first; empty: the loader does not support this Minecraft version
+    versions: list[str]  # the newest few, newest first; empty: the loader does not support this Minecraft version
     suggested: str | None = None
 
 
@@ -88,7 +89,13 @@ def available(loader_id: str, game_version: str, session: Any = None) -> Choices
         raise LoaderError(f"The list of {NAMES[loader_id]} versions could not be read.") from None
     if suggested not in found:
         suggested = next((v for v in found if _stable(v)), found[0] if found else None)
-    return Choices(found, suggested)
+    return Choices(_shortlist(found, suggested), suggested)
+
+
+def _shortlist(found: list[str], suggested: str | None) -> list[str]:
+    """The newest few: some Minecraft versions have hundreds. Betas only if there is nothing else."""
+    short = ([v for v in found if _stable(v)] or found)[:SHOWN]
+    return short if suggested is None or suggested in short else [*short, suggested]
 
 
 def _get(session: Any, url: str):

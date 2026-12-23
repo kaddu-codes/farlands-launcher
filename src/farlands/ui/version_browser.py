@@ -95,6 +95,7 @@ class VersionBrowser(ClassicDialog):
             self.loader_combo.addItem(name, loader_id)
         self.loader_version = QComboBox()
         self.loader_version.setMinimumContentsLength(18)
+        self.loader_version.setMaxVisibleItems(loaders.SHOWN + 1)
         self._choices: dict[tuple[str, str], loaders.Choices] = {}
         self._wanted: tuple[str, str] | None = None  # (loader, Minecraft version) being shown
         self._failed = False

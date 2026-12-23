@@ -23,7 +23,7 @@ class Text(FakeResponse):
 def test_fabric_and_quilt_lists_are_sorted_and_suggest_a_stable_version():
     body = [{"loader": {"version": v}} for v in ("0.20.0-beta.9", "0.9.1", "0.30.2", "0.31.0-beta.2", "0.20.0")]
     choices = loaders.available("quilt", "1.21.1", FakeSession({"quiltmc.org": FakeResponse(200, body)}))
-    assert choices == Choices(["0.31.0-beta.2", "0.30.2", "0.20.0", "0.20.0-beta.9", "0.9.1"], "0.30.2")
+    assert choices == Choices(["0.30.2", "0.20.0", "0.9.1"], "0.30.2")
     for status in (400, 404):  # unsupported Minecraft version
         assert loaders.available("fabric", "b1.7.3", FakeSession({"fabric": FakeResponse(status, [])})).versions == []
     with pytest.raises(loaders.LoaderError, match="error \\(500\\)"):
@@ -40,6 +40,17 @@ def test_forge_suggests_the_recommended_version():
     assert loaders.available("forge", "1.20.1", session) == Choices(["47.10.0", "47.4.5"], "47.4.5")
     assert loaders.available("forge", "1.5.2", session).versions == []  # too old
     assert loaders.available("forge", "26w51a", session).versions == []
+
+
+def test_long_lists_are_cut_but_keep_the_recommended_version():
+    xml = Text("".join(f"<version>1.12.2-14.23.5.{n}</version>" for n in range(2500, 2855)))
+    promos = FakeResponse(200, {"promos": {"1.12.2-recommended": "14.23.5.2600"}})
+    choices = loaders.available("forge", "1.12.2", FakeSession({"maven-metadata": xml, "promotions": promos}))
+    assert choices.versions[0] == "14.23.5.2854" and len(choices.versions) == loaders.SHOWN + 1
+    assert choices.versions[-1] == choices.suggested == "14.23.5.2600"
+    betas = [{"loader": {"version": f"0.1.0-beta.{n}"}} for n in range(40)]  # nothing else exists yet
+    choices = loaders.available("quilt", "x", FakeSession({"quiltmc": FakeResponse(200, betas)}))
+    assert len(choices.versions) == loaders.SHOWN and choices.suggested == "0.1.0-beta.39"
 
 
 def test_neoforge_version_numbers():
